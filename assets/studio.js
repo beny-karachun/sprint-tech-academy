@@ -579,6 +579,14 @@
     setStatus('done', 'הטייק מוכן להורדה');
     state.status = 'done';
     elements.takeResult.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+    setDenoiseStrength('balanced');
+    if (state.denoiseAvailable) {
+      elements.denoiseStatus.textContent = 'הטייק נשמר · מתחיל ניקוי מאוזן אוטומטי';
+      window.setTimeout(() => denoiseTake(true), 120);
+    } else {
+      elements.denoiseStatus.textContent = 'ניקוי אוטומטי ממתין להפעלת scripts/studio_server.py';
+    }
   }
 
   async function checkDenoiseEngine() {
@@ -588,7 +596,7 @@
       const status = await response.json();
       state.denoiseAvailable = status.available === true;
       elements.denoiseStatus.textContent = state.denoiseAvailable
-        ? `${status.engine} v${status.version} · מוכן ופועל מקומית`
+        ? `${status.engine} v${status.version} · ניקוי מאוזן יופעל אוטומטית`
         : 'המנוע המקומי אינו מותקן במלואו';
     } catch {
       state.denoiseAvailable = false;
@@ -597,12 +605,27 @@
     elements.denoiseButton.disabled = !state.denoiseAvailable || !state.takeBlob;
   }
 
-  async function denoiseTake() {
+  function setDenoiseStrength(strength) {
+    state.denoiseStrength = strength;
+    elements.denoiseStrength.querySelectorAll('button').forEach((item) => {
+      const active = item.dataset.strength === strength;
+      item.classList.toggle('is-active', active);
+      item.setAttribute('aria-pressed', String(active));
+    });
+  }
+
+  async function denoiseTake(automatic = false) {
     if (!state.takeBlob || !state.denoiseAvailable) return;
+    const strengthLabels = {
+      gentle: 'עדינה',
+      balanced: 'מאוזנת',
+      strong: 'חזקה'
+    };
+    const strengthLabel = strengthLabels[state.denoiseStrength] || state.denoiseStrength;
     elements.denoiseButton.disabled = true;
     elements.denoiseButton.classList.add('is-processing');
-    elements.denoiseButton.textContent = 'מנקה רעשים…';
-    elements.denoiseStatus.textContent = 'DeepFilterNet מעבד את הטייק במחשב הזה';
+    elements.denoiseButton.textContent = automatic ? 'ניקוי אוטומטי…' : 'מנקה רעשים…';
+    elements.denoiseStatus.textContent = `DeepFilterNet מנקה את הטייק בעוצמה ${strengthLabel} במחשב הזה`;
 
     try {
       const response = await fetch('/api/denoise', {
@@ -632,8 +655,8 @@
       elements.downloadClean.href = state.cleanedUrl;
       elements.downloadClean.download = state.cleanedFilename;
       elements.cleanResult.hidden = false;
-      elements.denoiseStatus.textContent = `הניקוי הסתיים · עוצמה ${state.denoiseStrength}`;
-      showToast('הגרסה הנקייה מוכנה להשוואה ולהורדה');
+      elements.denoiseStatus.textContent = `הניקוי ${automatic ? 'האוטומטי ' : ''}הסתיים · עוצמה ${strengthLabel}`;
+      showToast(automatic ? 'הניקוי האוטומטי הסתיים — הגרסה הנקייה מוכנה' : 'הניקוי הסתיים — הגרסה הנקייה מוכנה');
       elements.cleanResult.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     } catch (error) {
       elements.denoiseStatus.textContent = 'ניקוי הטייק נכשל';
@@ -747,14 +770,9 @@
   elements.denoiseStrength.addEventListener('click', (event) => {
     const button = event.target.closest('button[data-strength]');
     if (!button) return;
-    state.denoiseStrength = button.dataset.strength;
-    elements.denoiseStrength.querySelectorAll('button').forEach((item) => {
-      const active = item === button;
-      item.classList.toggle('is-active', active);
-      item.setAttribute('aria-pressed', String(active));
-    });
+    setDenoiseStrength(button.dataset.strength);
   });
-  elements.denoiseButton.addEventListener('click', denoiseTake);
+  elements.denoiseButton.addEventListener('click', () => denoiseTake(false));
 
   document.addEventListener('keydown', (event) => {
     const tag = event.target.tagName;
