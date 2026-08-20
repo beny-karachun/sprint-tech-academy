@@ -28,6 +28,13 @@
     resultMeta: document.querySelector('#take-result-meta'),
     downloadTake: document.querySelector('#download-take'),
     downloadTiming: document.querySelector('#download-timing'),
+    denoiseStatus: document.querySelector('#denoise-status'),
+    denoiseButton: document.querySelector('#denoise-button'),
+    denoiseStrength: document.querySelector('#denoise-strength'),
+    cleanResult: document.querySelector('#clean-result'),
+    cleanAudio: document.querySelector('#clean-audio'),
+    cleanVideo: document.querySelector('#clean-video'),
+    downloadClean: document.querySelector('#download-clean'),
     toast: document.querySelector('#studio-toast')
   };
 
@@ -52,10 +59,15 @@
     externalPreview: null,
     resultUrl: '',
     takeFilename: '',
+    takeBlob: null,
+    cleanedUrl: '',
+    cleanedFilename: '',
     mimeType: '',
     noiseSupported: false,
-    noiseRequestedAtStart: true,
+    noiseRequestedAtStart: false,
     noiseApplied: null,
+    denoiseAvailable: false,
+    denoiseStrength: 'balanced',
     toastTimer: 0
   };
 
@@ -290,7 +302,7 @@
         : 'התבקש, אך הדפדפן לא אישר שהוא פעיל';
       return;
     }
-    elements.noiseStatus.textContent = 'יופעל על המיקרופון בזמן ההקלטה';
+    elements.noiseStatus.textContent = 'עיבוד WebRTC בסיסי יופעל בזמן ההקלטה';
   }
 
   function detectNoiseSupport() {
@@ -402,11 +414,23 @@
   function resetResult() {
     if (state.resultUrl) URL.revokeObjectURL(state.resultUrl);
     state.resultUrl = '';
+    if (state.cleanedUrl) URL.revokeObjectURL(state.cleanedUrl);
+    state.cleanedUrl = '';
+    state.cleanedFilename = '';
+    state.takeBlob = null;
     elements.resultAudio.removeAttribute('src');
     elements.resultVideo.removeAttribute('src');
     elements.resultAudio.hidden = true;
     elements.resultVideo.hidden = true;
     elements.takeResult.hidden = true;
+    elements.denoiseButton.disabled = true;
+    elements.denoiseButton.classList.remove('is-processing');
+    elements.denoiseButton.textContent = 'ניקוי מתקדם';
+    elements.cleanAudio.removeAttribute('src');
+    elements.cleanVideo.removeAttribute('src');
+    elements.cleanAudio.hidden = true;
+    elements.cleanVideo.hidden = true;
+    elements.cleanResult.hidden = true;
   }
 
   async function startTake() {
@@ -527,6 +551,7 @@
 
   function finalizeTake() {
     const blob = new Blob(state.chunks, { type: state.mimeType || state.recorder?.mimeType || 'application/octet-stream' });
+    state.takeBlob = blob;
     state.resultUrl = URL.createObjectURL(blob);
     const lesson = currentLesson();
     const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
@@ -542,6 +567,7 @@
     const noiseLabel = state.noiseApplied === true ? ' · ניקוי רעשים מקומי' : '';
     elements.resultMeta.textContent = `${formatTime(state.elapsed)} · ${state.markers.length} נקודות סנכרון · ${state.captureMode === 'audio' ? 'קול' : 'וידאו'} WebM${noiseLabel}`;
     elements.takeResult.hidden = false;
+    elements.denoiseButton.disabled = !state.denoiseAvailable;
     stopStreams();
     lockControls(false);
     elements.recordButton.disabled = false;
@@ -553,6 +579,70 @@
     setStatus('done', 'הטייק מוכן להורדה');
     state.status = 'done';
     elements.takeResult.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  async function checkDenoiseEngine() {
+    try {
+      const response = await fetch('/api/denoise/status', { cache: 'no-store' });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const status = await response.json();
+      state.denoiseAvailable = status.available === true;
+      elements.denoiseStatus.textContent = state.denoiseAvailable
+        ? `${status.engine} v${status.version} · מוכן ופועל מקומית`
+        : 'המנוע המקומי אינו מותקן במלואו';
+    } catch {
+      state.denoiseAvailable = false;
+      elements.denoiseStatus.textContent = 'יש להפעיל דרך scripts/studio_server.py';
+    }
+    elements.denoiseButton.disabled = !state.denoiseAvailable || !state.takeBlob;
+  }
+
+  async function denoiseTake() {
+    if (!state.takeBlob || !state.denoiseAvailable) return;
+    elements.denoiseButton.disabled = true;
+    elements.denoiseButton.classList.add('is-processing');
+    elements.denoiseButton.textContent = 'מנקה רעשים…';
+    elements.denoiseStatus.textContent = 'DeepFilterNet מעבד את הטייק במחשב הזה';
+
+    try {
+      const response = await fetch('/api/denoise', {
+        method: 'POST',
+        headers: {
+          'Content-Type': state.takeBlob.type || 'application/octet-stream',
+          'X-Capture-Mode': state.captureMode,
+          'X-Lesson-Id': currentLesson().id,
+          'X-Denoise-Strength': state.denoiseStrength
+        },
+        body: state.takeBlob
+      });
+      if (!response.ok) {
+        const detail = await response.json().catch(() => ({ error: `HTTP ${response.status}` }));
+        throw new Error(detail.error || `HTTP ${response.status}`);
+      }
+
+      const cleanBlob = await response.blob();
+      if (state.cleanedUrl) URL.revokeObjectURL(state.cleanedUrl);
+      state.cleanedUrl = URL.createObjectURL(cleanBlob);
+      state.cleanedFilename = response.headers.get('X-Output-Filename') || `${currentLesson().id}-clean.${state.captureMode === 'audio' ? 'mp3' : 'webm'}`;
+      const hasVideo = cleanBlob.type.startsWith('video/');
+      elements.cleanAudio.hidden = hasVideo;
+      elements.cleanVideo.hidden = !hasVideo;
+      const player = hasVideo ? elements.cleanVideo : elements.cleanAudio;
+      player.src = state.cleanedUrl;
+      elements.downloadClean.href = state.cleanedUrl;
+      elements.downloadClean.download = state.cleanedFilename;
+      elements.cleanResult.hidden = false;
+      elements.denoiseStatus.textContent = `הניקוי הסתיים · עוצמה ${state.denoiseStrength}`;
+      showToast('הגרסה הנקייה מוכנה להשוואה ולהורדה');
+      elements.cleanResult.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    } catch (error) {
+      elements.denoiseStatus.textContent = 'ניקוי הטייק נכשל';
+      showToast(String(error.message || error));
+    } finally {
+      elements.denoiseButton.disabled = !state.denoiseAvailable;
+      elements.denoiseButton.classList.remove('is-processing');
+      elements.denoiseButton.textContent = 'ניקוי מחדש';
+    }
   }
 
   function downloadTimingManifest() {
@@ -569,6 +659,11 @@
       noiseCancellation: {
         requested: state.noiseRequestedAtStart,
         applied: state.noiseApplied
+      },
+      deepFilterNet: {
+        processed: Boolean(state.cleanedUrl),
+        strength: state.cleanedUrl ? state.denoiseStrength : null,
+        output: state.cleanedFilename || null
       },
       scenes: lesson.scenes.map((scene, index) => ({
         index,
@@ -601,6 +696,7 @@
       ).join('');
       renderLesson(0);
       detectNoiseSupport();
+      checkDenoiseEngine();
       setStatus('idle', 'מוכן לטייק חדש');
     } catch (error) {
       elements.lessonMeta.textContent = 'לא ניתן לטעון את התוכן. יש לפתוח דרך שרת מקומי.';
@@ -648,6 +744,17 @@
   elements.pauseButton.addEventListener('click', togglePause);
   elements.openPreview.addEventListener('click', openPresentationWindow);
   elements.downloadTiming.addEventListener('click', downloadTimingManifest);
+  elements.denoiseStrength.addEventListener('click', (event) => {
+    const button = event.target.closest('button[data-strength]');
+    if (!button) return;
+    state.denoiseStrength = button.dataset.strength;
+    elements.denoiseStrength.querySelectorAll('button').forEach((item) => {
+      const active = item === button;
+      item.classList.toggle('is-active', active);
+      item.setAttribute('aria-pressed', String(active));
+    });
+  });
+  elements.denoiseButton.addEventListener('click', denoiseTake);
 
   document.addEventListener('keydown', (event) => {
     const tag = event.target.tagName;

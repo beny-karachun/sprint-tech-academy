@@ -74,11 +74,11 @@
 
       <section class="control-section">
         <label class="noise-toggle">
-          <input id="noise-cancellation" type="checkbox" checked>
+          <input id="noise-cancellation" type="checkbox">
           <span class="switch-track" aria-hidden="true"><i></i></span>
           <span class="noise-copy">
-            <strong>ניקוי רעשים מקומי</strong>
-            <small id="noise-status">יופעל על המיקרופון בזמן ההקלטה</small>
+            <strong>ניקוי בזמן אמת</strong>
+            <small id="noise-status">כבוי כדי לשמור מקור נקי ל־DeepFilterNet</small>
           </span>
           <span class="local-badge">LOCAL</span>
         </label>
@@ -177,6 +177,30 @@
         <div class="result-actions">
           <a class="download-button" id="download-take" href="#" download>הורדת ההקלטה</a>
           <button class="secondary-action" id="download-timing" type="button">הורדת זמני הסצנות</button>
+        </div>
+
+        <div class="advanced-cleaner" id="advanced-cleaner">
+          <div class="cleaner-copy">
+            <span class="cleaner-mark" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/><circle cx="12" cy="12" r="4"/></svg>
+            </span>
+            <span><strong>DeepFilterNet3</strong><small id="denoise-status">בודק את מנוע הניקוי המקומי…</small></span>
+          </div>
+          <div class="cleaner-controls">
+            <div class="segmented-control cleaner-strength" id="denoise-strength" aria-label="עוצמת ניקוי רעשים">
+              <button type="button" data-strength="gentle">עדין</button>
+              <button class="is-active" type="button" data-strength="balanced" aria-pressed="true">מאוזן</button>
+              <button type="button" data-strength="strong">חזק</button>
+            </div>
+            <button class="clean-button" id="denoise-button" type="button" disabled>ניקוי מתקדם</button>
+          </div>
+        </div>
+
+        <div class="clean-result" id="clean-result" hidden>
+          <div class="clean-result-heading"><span>גרסה נקייה</span><strong>מוכן להשוואת A/B</strong></div>
+          <audio id="clean-audio" controls hidden></audio>
+          <video id="clean-video" controls playsinline hidden></video>
+          <a class="download-button" id="download-clean" href="#" download>הורדת הגרסה הנקייה</a>
         </div>
       </section>
     </section>

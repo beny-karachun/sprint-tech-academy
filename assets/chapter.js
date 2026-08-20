@@ -662,7 +662,7 @@
       document.querySelector('.chapter-content').innerHTML = `
         <section class="quiz-shell">
           <h2>לא ניתן לטעון את תוכן הפרק</h2>
-          <p>יש לפתוח את האתר דרך שרת מקומי, למשל <code>python3 -m http.server 4173</code>, ולא ישירות כקובץ.</p>
+          <p>יש לפתוח את האתר דרך שרת מקומי, למשל <code>python3 scripts/studio_server.py</code>, ולא ישירות כקובץ.</p>
           <p><small>${String(error.message)}</small></p>
         </section>`;
     }
