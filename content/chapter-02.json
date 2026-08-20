@@ -1,0 +1,376 @@
+{
+  "id": "chapter-02",
+  "title": "Shell ופקודות בסיסיות",
+  "lessons": [
+    {
+      "id": "02-01",
+      "type": "רעיון מרכזי",
+      "title": "מהו Shell?",
+      "summary": "ה־Shell הוא המתווך הטקסטואלי בינינו לבין מערכת ההפעלה. אנחנו כותבים בקשה, והוא מפרש ומעביר אותה לביצוע.",
+      "audio": "../audio/02-01-shell-intro.mp3",
+      "visual": "shell",
+      "scenes": [
+        {
+          "start": 0,
+          "type": "title",
+          "kicker": "שיעור 1 · היכרות",
+          "title": "מה באמת קורה כשכותבים פקודה?",
+          "subtitle": "לפני הפקודה הראשונה, נכיר את השכבה שמחברת בינינו לבין Linux.",
+          "code": "student@linux:~$"
+        },
+        {
+          "start": 8,
+          "type": "compare",
+          "kicker": "שני מושגים, שני תפקידים",
+          "title": "Terminal ≠ Shell",
+          "caption": "הטרמינל הוא החלון. ה־Shell הוא התוכנה שחיה בתוכו.",
+          "cards": [
+            { "label": "הממשק", "title": "Terminal", "body": "החלון שבו רואים טקסט ומקלידים.", "icon": "window" },
+            { "label": "המפרש", "title": "Shell", "body": "קורא את הפקודה, מפרש ומפעיל תוכניות.", "icon": "terminal" }
+          ]
+        },
+        {
+          "start": 22,
+          "type": "flow",
+          "kicker": "מסלול הפקודה",
+          "title": "בקשה נכנסת, פלט חוזר",
+          "caption": "ה־Shell מתרגם את הכוונה שלנו לפעולה שהמערכת יכולה לבצע.",
+          "nodes": [
+            { "title": "אתם", "body": "כותבים פקודה", "icon": "user" },
+            { "title": "Shell", "body": "מפרש את הבקשה", "icon": "terminal", "accent": true },
+            { "title": "Linux", "body": "מבצע ומחזיר פלט", "icon": "chip" }
+          ]
+        },
+        {
+          "start": 39,
+          "type": "syntax",
+          "kicker": "קוראים את ה־prompt",
+          "title": "המערכת כבר מספרת לנו איפה אנחנו",
+          "caption": "שם המשתמש, שם המחשב, המיקום וסוג ההרשאה — בשורה אחת.",
+          "tokens": [
+            { "text": "student", "label": "משתמש", "tone": "mint" },
+            { "text": "@", "label": "מחובר אל", "tone": "dim" },
+            { "text": "linux", "label": "מחשב", "tone": "blue" },
+            { "text": ":~", "label": "תיקיית הבית", "tone": "amber" },
+            { "text": "$", "label": "משתמש רגיל", "tone": "white" }
+          ]
+        },
+        {
+          "start": 54,
+          "type": "terminal",
+          "kicker": "המחזור הראשון שלנו",
+          "title": "פקודה → ביצוע → פלט",
+          "caption": "אחרי Enter ה־Shell מוצא את התוכנית, מריץ אותה ומחזיר תשובה.",
+          "lines": [
+            { "kind": "command", "prompt": "student@linux:~$", "text": "whoami" },
+            { "kind": "output", "text": "student" },
+            { "kind": "command", "prompt": "student@linux:~$", "text": "pwd" },
+            { "kind": "output", "text": "/home/student" }
+          ]
+        },
+        {
+          "start": 66,
+          "type": "recap",
+          "kicker": "לפני שממשיכים",
+          "title": "שלושה דברים לזכור",
+          "caption": "את הפקודות נתחיל לכתוב בסצנה הבאה.",
+          "items": [
+            "Terminal הוא החלון",
+            "Shell מפרש פקודות",
+            "ה־prompt אומר שהמערכת מוכנה"
+          ]
+        }
+      ],
+      "keyPoints": [
+        "ה־Terminal הוא החלון; ה־Shell הוא התוכנה שמפרשת את הפקודות.",
+        "במרבית מערכות Linux נפגוש את Bash, אך קיימים Shells נוספים.",
+        "ה־prompt מציג מידע שימושי ומסמן שהמערכת מוכנה לפקודה הבאה."
+      ],
+      "transcript": "ברוכים הבאים לפרק הפקודות הבסיסיות. לפני שנקליד פקודות, חשוב להבדיל בין שני מושגים: טרמינל ו־Shell. הטרמינל הוא החלון שבו אנחנו רואים טקסט ומקלידים. ה־Shell הוא התוכנה שרצה בתוך החלון, קוראת את הפקודה שלנו, מפרשת אותה ומבקשת ממערכת ההפעלה לבצע אותה. בקורס נעבוד בעיקר עם Bash, שהוא Shell נפוץ מאוד במערכות Linux. בתחילת כל שורה נראה prompt. בדוגמה שלנו כתוב student at linux, לאחר מכן הסימן נקודתיים, סימן טילדה ולבסוף סימן דולר. שם המשתמש והמחשב עוזרים להבין היכן אנחנו מחוברים. הטילדה מסמנת את תיקיית הבית של המשתמש, וסימן הדולר מציין שאנחנו משתמש רגיל. כשה־prompt מופיע, המערכת ממתינה לפקודה. הקלידו פקודה, לחצו Enter, וה־Shell ינסה למצוא את התוכנית המתאימה, להפעיל אותה ולהציג את הפלט. אם נבין את המעגל הפשוט הזה — משתמש, Shell ומערכת הפעלה — כל שאר הפרק יהיה הרבה יותר ברור."
+    },
+    {
+      "id": "02-02",
+      "type": "מבנה פקודה",
+      "title": "Command, option, argument",
+      "summary": "רוב פקודות Linux בנויות משלושה חלקים צפויים: שם הפקודה, אפשרויות שמשנות את אופן הפעולה, וארגומנט שעליו עובדים.",
+      "audio": "../audio/02-02-command-structure.mp3",
+      "visual": "syntax",
+      "scenes": [
+        {
+          "start": 0,
+          "type": "title",
+          "kicker": "שיעור 2 · מבנה פקודה",
+          "title": "לכל פקודה יש דקדוק",
+          "subtitle": "ברגע שמזהים את שלושת החלקים, גם פקודות חדשות נראות פחות מאיימות.",
+          "code": "command  option  argument"
+        },
+        {
+          "start": 7,
+          "type": "syntax",
+          "kicker": "האנטומיה של פקודה",
+          "title": "Command, option, argument",
+          "caption": "קוראים משמאל לימין: מה מפעילים, איך מפעילים, ועל מה עובדים.",
+          "tokens": [
+            { "text": "ls", "label": "פקודה", "tone": "mint" },
+            { "text": "-la", "label": "אפשרויות", "tone": "blue" },
+            { "text": "/etc", "label": "ארגומנט", "tone": "amber" }
+          ]
+        },
+        {
+          "start": 20,
+          "type": "compare",
+          "kicker": "Options משנות התנהגות",
+          "title": "קצר או מפורש",
+          "caption": "אפשרויות קצרות מתחילות במקף אחד; ארוכות בשני מקפים.",
+          "cards": [
+            { "label": "Short option", "title": "-l", "body": "תצוגה מפורטת של הקבצים.", "code": "ls -l" },
+            { "label": "Long option", "title": "--help", "body": "מציגה עזרה קצרה לפקודה.", "code": "ls --help" }
+          ]
+        },
+        {
+          "start": 33,
+          "type": "terminal",
+          "kicker": "מרכיבים פקודה",
+          "title": "רווחים מפרידים בין החלקים",
+          "caption": "כאן ls היא הפקודה, ‎-la הן האפשרויות ו־/etc הוא היעד.",
+          "lines": [
+            { "kind": "command", "prompt": "student@linux:~$", "text": "ls -la /etc" },
+            { "kind": "output", "text": "drwxr-xr-x  1 root root  4096 ." },
+            { "kind": "output", "text": "-rw-r--r--  1 root root    10 hostname" },
+            { "kind": "output", "text": "-rw-r--r--  1 root root   312 hosts" }
+          ]
+        },
+        {
+          "start": 46,
+          "type": "terminal",
+          "kicker": "לא זוכרים? שואלים",
+          "title": "העזרה כבר נמצאת במערכת",
+          "caption": "אין צורך לזכור כל option בעל פה. man ו־--help הם חלק מתהליך העבודה.",
+          "lines": [
+            { "kind": "command", "prompt": "student@linux:~$", "text": "man ls" },
+            { "kind": "output", "text": "LS(1)        User Commands        LS(1)" },
+            { "kind": "output", "text": "NAME" },
+            { "kind": "output", "text": "    ls - list directory contents" }
+          ]
+        },
+        {
+          "start": 58,
+          "type": "recap",
+          "kicker": "שיטת הקריאה",
+          "title": "שלוש שאלות לכל פקודה",
+          "caption": "השיטה הזו עובדת גם על פקודות שעדיין לא פגשתם.",
+          "items": [
+            "איזו תוכנית אני מפעיל?",
+            "איך אני רוצה שהיא תפעל?",
+            "על איזה יעד היא עובדת?"
+          ]
+        }
+      ],
+      "keyPoints": [
+        "שם הפקודה מגיע ראשון, למשל <code>ls</code>.",
+        "Option מתחיל בדרך כלל במקף, למשל <code>-l</code>.",
+        "Argument הוא היעד שעליו הפקודה פועלת, למשל <code>/etc</code>."
+      ],
+      "transcript": "לרוב הפקודות ב־Linux יש מבנה קבוע שקל לזהות. החלק הראשון הוא שם הפקודה. לדוגמה, אל אס מציגה תוכן של תיקייה. אחריה אפשר להוסיף option, כלומר אפשרות שמשנה את צורת הפעולה. אפשרויות קצרות מתחילות בדרך כלל במקף אחד. בדוגמה אל אס מינוס אל, האפשרות מינוס אל מבקשת תצוגה מפורטת. החלק השלישי הוא argument — הדבר שעליו רוצים לעבוד. כאשר נכתוב אל אס מינוס אל רווח סלאש אי טי סי, הפקודה היא אל אס, האפשרות היא מינוס אל, והארגומנט הוא התיקייה סלאש אי טי סי. הרווחים בין החלקים חשובים, מפני שהם מאפשרים ל־Shell להפריד ביניהם. לא חייבים לזכור את כל האפשרויות בעל פה. הפקודה man ולאחריה שם של פקודה פותחת את המדריך שלה. אפשר גם לנסות את שם הפקודה ולאחריו מינוס מינוס help. בזמן הלימוד, שאלו תמיד שלוש שאלות: איזו תוכנית אני מפעיל, איך אני רוצה שהיא תפעל, ועל איזה יעד היא צריכה לעבוד."
+    },
+    {
+      "id": "02-03",
+      "type": "הדגמת מסוף",
+      "title": "ניווט עם pwd, ls ו־cd",
+      "summary": "שלוש פקודות מספיקות כדי להתמצא במערכת הקבצים: לבדוק היכן אנחנו, לראות מה נמצא סביבנו ולעבור למיקום אחר.",
+      "audio": "../audio/02-03-navigation.mp3",
+      "visual": "navigation",
+      "scenes": [
+        {
+          "start": 0,
+          "type": "title",
+          "kicker": "שיעור 3 · ניווט",
+          "title": "איפה אני, מה יש כאן, ולאן ממשיכים?",
+          "subtitle": "שלוש פקודות קצרות הופכות את מערכת הקבצים למפה שאפשר לנווט בה.",
+          "code": "pwd  →  ls  →  cd"
+        },
+        {
+          "start": 8,
+          "type": "tree",
+          "kicker": "מערכת הקבצים",
+          "title": "הכול מתחיל בשורש /",
+          "caption": "תיקיות מקוננות זו בתוך זו. המיקום הנוכחי מודגש בירוק.",
+          "active": "/home/student",
+          "paths": ["/", "/home", "/home/student", "/home/student/projects", "/var", "/etc"]
+        },
+        {
+          "start": 20,
+          "type": "terminal",
+          "kicker": "רצף הניווט הבסיסי",
+          "title": "עוצרים, מסתכלים, עוברים",
+          "caption": "pwd בודקת מיקום, ls מציגה תוכן, ו־cd משנה תיקייה.",
+          "lines": [
+            { "kind": "command", "prompt": "student@linux:~$", "text": "pwd" },
+            { "kind": "output", "text": "/home/student" },
+            { "kind": "command", "prompt": "student@linux:~$", "text": "ls" },
+            { "kind": "output", "text": "notes.txt  projects" },
+            { "kind": "command", "prompt": "student@linux:~$", "text": "cd projects" }
+          ]
+        },
+        {
+          "start": 38,
+          "type": "compare",
+          "kicker": "שתי דרכים לתאר מיקום",
+          "title": "נתיב מוחלט מול נתיב יחסי",
+          "caption": "מוחלט מתחיל מ־/. יחסי מתחיל מהמיקום הנוכחי.",
+          "cards": [
+            { "label": "Absolute path", "title": "/home/student/projects", "body": "עובד מכל מקום במערכת.", "code": "cd /home/student/projects" },
+            { "label": "Relative path", "title": "projects", "body": "קצר יותר, תלוי במיקום הנוכחי.", "code": "cd projects" }
+          ]
+        },
+        {
+          "start": 53,
+          "type": "terminal",
+          "kicker": "מה מסתתר בתיקייה?",
+          "title": "ls לעומת ls -la",
+          "caption": "האות a חושפת קבצים שמתחילים בנקודה; l מוסיפה פרטים.",
+          "lines": [
+            { "kind": "command", "prompt": "student@linux:~$", "text": "ls" },
+            { "kind": "output", "text": "notes.txt  projects" },
+            { "kind": "command", "prompt": "student@linux:~$", "text": "ls -la" },
+            { "kind": "output", "text": ".  ..  .bash_history  notes.txt  projects" }
+          ]
+        },
+        {
+          "start": 69,
+          "type": "recap",
+          "kicker": "הרגל עבודה בטוח",
+          "title": "לפני כל cd",
+          "caption": "כך לא הולכים לאיבוד גם במערכת קבצים חדשה.",
+          "items": [
+            "pwd — איפה אני?",
+            "ls -la — מה יש כאן?",
+            "cd — לאן אני רוצה לעבור?"
+          ]
+        }
+      ],
+      "keyPoints": [
+        "<code>pwd</code> מדפיסה את הנתיב המלא של התיקייה הנוכחית.",
+        "<code>ls -la</code> מציגה רשימה מפורטת, כולל קבצים מוסתרים.",
+        "<code>cd ..</code> עולה תיקייה אחת; <code>cd ~</code> חוזרת לתיקיית הבית."
+      ],
+      "transcript": "עכשיו נתחיל לנוע במערכת הקבצים. הפקודה הראשונה היא פי דאבל יו די, קיצור של print working directory. היא מציגה את הנתיב המלא של התיקייה שבה אנחנו נמצאים כרגע. לאחר מכן נשתמש ב־אל אס כדי לראות את התוכן של אותה תיקייה. אל אס ללא אפשרויות מציגה רשימה קצרה. אל אס מינוס אל מציגה פרטים כמו הרשאות, בעלים, גודל ותאריך. אם נוסיף גם את האות איי ונכתוב אל אס מינוס אל איי, נראה גם קבצים מוסתרים — קבצים שהשם שלהם מתחיל בנקודה. כדי לעבור לתיקייה אחרת משתמשים ב־סי די, קיצור של change directory. נכתוב סי די ולאחר מכן נתיב. נתיב שמתחיל בסלאש הוא נתיב מוחלט, כלומר הוא מתחיל משורש המערכת. אפשר גם להשתמש בנתיב יחסי, שמתחיל מהמיקום הנוכחי. שתי נקודות מציינות את תיקיית האב, ולכן סי די רווח שתי נקודות עולה רמה אחת. טילדה מייצגת את תיקיית הבית, ולכן סי די רווח טילדה מחזירה אותנו הביתה. התרגלו לבצע רצף קצר: פי דאבל יו די, אחר כך אל אס, ורק אז סי די. כך תמיד תדעו היכן אתם ומה נמצא סביבכם."
+    },
+    {
+      "id": "02-04",
+      "type": "כוחו של ה־CLI",
+      "title": "Pipes ו־redirect",
+      "summary": "במקום כלי אחד ענק, Linux מאפשר לחבר כלים קטנים: הפלט של פקודה אחת הופך לקלט של הפקודה הבאה.",
+      "audio": "../audio/02-04-pipes.mp3",
+      "visual": "pipeline",
+      "scenes": [
+        {
+          "start": 0,
+          "type": "title",
+          "kicker": "שיעור 4 · חיבור פקודות",
+          "title": "כלים קטנים. תוצאה גדולה.",
+          "subtitle": "הכוח של Linux מגיע מהיכולת לחבר פקודות פשוטות לזרימת עבודה אחת.",
+          "code": "stdout  |  stdin"
+        },
+        {
+          "start": 8,
+          "type": "pipeline",
+          "kicker": "Pipe",
+          "title": "הפלט ממשיך לתחנה הבאה",
+          "caption": "כל פקודה עושה דבר אחד ומעבירה את התוצאה קדימה.",
+          "nodes": [
+            { "command": "cat", "body": "קוראת קובץ" },
+            { "command": "grep", "body": "מסננת שורות" },
+            { "command": "wc -l", "body": "סופרת תוצאות" }
+          ]
+        },
+        {
+          "start": 22,
+          "type": "terminal",
+          "kicker": "מסננים טקסט",
+          "title": "רק השורות שמעניינות אותנו",
+          "caption": "grep מקבלת את תוכן הקובץ דרך pipe ומשאירה שורות עם Linux.",
+          "lines": [
+            { "kind": "command", "prompt": "student@linux:~/projects$", "text": "cat README.md | grep Linux" },
+            { "kind": "output", "text": "Linux Fundamentals pilot" },
+            { "kind": "output", "text": "Practice Linux commands safely" },
+            { "kind": "output", "text": "The Shell connects you to Linux" }
+          ]
+        },
+        {
+          "start": 38,
+          "type": "compare",
+          "kicker": "Redirect",
+          "title": "לכתוב מחדש או להוסיף?",
+          "caption": "זהירות: > מחליף את התוכן הקודם; >> מוסיף לסוף הקובץ.",
+          "cards": [
+            { "label": "Overwrite", "title": ">", "body": "כותב לקובץ ומחליף תוכן קיים.", "code": "echo OK > status.txt" },
+            { "label": "Append", "title": ">>", "body": "מוסיף שורה בלי למחוק את הקיים.", "code": "date >> status.txt" }
+          ]
+        },
+        {
+          "start": 52,
+          "type": "terminal",
+          "kicker": "Pipeline מלא",
+          "title": "קוראים משמאל לימין",
+          "caption": "קודם קוראים, אחר כך מסננים, ולבסוף סופרים.",
+          "lines": [
+            { "kind": "command", "prompt": "student@linux:~/projects$", "text": "cat README.md | grep Linux | wc -l" },
+            { "kind": "output", "text": "3" },
+            { "kind": "note", "text": "cat → grep → wc" }
+          ]
+        },
+        {
+          "start": 65,
+          "type": "recap",
+          "kicker": "מוכנים למעבדה",
+          "title": "העיקרון שלמדנו",
+          "caption": "במעבדה תחברו ניווט, קריאת קובץ וסינון בפקודה אחת.",
+          "items": [
+            "| מעביר פלט לפקודה הבאה",
+            "> מחליף תוכן של קובץ",
+            ">> מוסיף לסוף קובץ"
+          ]
+        }
+      ],
+      "keyPoints": [
+        "הסימן <code>|</code> מעביר את הפלט של הפקודה משמאל לקלט של הפקודה מימין.",
+        "הסימן <code>&gt;</code> כותב את הפלט לקובץ ומחליף את תוכנו הקודם.",
+        "הסימן <code>&gt;&gt;</code> מוסיף פלט לסוף קובץ קיים."
+      ],
+      "transcript": "אחד הרעיונות החזקים ביותר ב־Linux הוא חיבור של פקודות קטנות. לכל תוכנית יש בדרך כלל קלט, פלט רגיל ופלט שגיאות. הסימן שנקרא pipe, קו אנכי, לוקח את הפלט הרגיל של הפקודה משמאל ומעביר אותו כקלט לפקודה מימין. לדוגמה, cat README dot md מציגה את תוכן הקובץ. אם נוסיף pipe ולאחריו grep Linux, הפקודה grep תקבל את הטקסט ותשאיר רק שורות שמכילות את המילה Linux. אפשר להמשיך ולחבר pipe נוסף אל wc minus l כדי לספור כמה שורות נמצאו. Redirect עובד בצורה מעט אחרת. הסימן גדול מ־כותב את הפלט לתוך קובץ. חשוב להיזהר: הוא מחליף את התוכן הקודם. שני סימני גדול מ־מוסיפים את הפלט לסוף הקובץ בלי למחוק את הקיים. כדאי לקרוא פקודה משולבת משמאל לימין, שלב אחרי שלב. שאלו מה כל כלי מפיק ומה הכלי הבא מקבל. עכשיו אתם מוכנים למעבדה: תנווטו לתיקיית הפרויקט, תקראו קובץ ותסננו את התוכן שלו בעזרת pipe."
+    }
+  ],
+  "quiz": [
+    {
+      "question": "איזו פקודה מציגה את הנתיב המלא של התיקייה הנוכחית?",
+      "answers": ["ls", "pwd", "cd", "whoami"],
+      "correct": 1,
+      "explanation": "הפקודה pwd היא קיצור של Print Working Directory ומחזירה את הנתיב הנוכחי."
+    },
+    {
+      "question": "מהו ה־Shell?",
+      "answers": ["חלון הטרמינל בלבד", "מערכת הקבצים", "תוכנה שמפרשת ומפעילה פקודות", "שם אחר ל־Linux kernel"],
+      "correct": 2,
+      "explanation": "הטרמינל הוא הממשק החזותי; ה־Shell קורא את הטקסט, מפרש אותו ומפעיל תוכניות."
+    },
+    {
+      "question": "בפקודה ls -la /etc, מהו הארגומנט?",
+      "answers": ["ls", "-la", "/etc", "אין ארגומנט"],
+      "correct": 2,
+      "explanation": "/etc הוא היעד שעליו פועלת הפקודה. ls היא הפקודה ו־-la הן האפשרויות."
+    },
+    {
+      "question": "מה עושה הסימן | בין שתי פקודות?",
+      "answers": ["מוחק את הפלט", "מריץ את שתי הפקודות במקביל", "מעביר את הפלט משמאל לקלט מימין", "שומר את הפלט לקובץ"],
+      "correct": 2,
+      "explanation": "Pipe מחבר בין פקודות: ה־stdout של הפקודה משמאל הופך ל־stdin של הפקודה מימין."
+    },
+    {
+      "question": "איזו פקודה מחזירה אותנו לתיקיית הבית?",
+      "answers": ["cd ~", "cd ..", "pwd ~", "ls /home"],
+      "correct": 0,
+      "explanation": "הסימן ~ מייצג את תיקיית הבית של המשתמש הנוכחי, ולכן cd ~ עוברת אליה."
+    }
+  ]
+}
