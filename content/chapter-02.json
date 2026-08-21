@@ -51,6 +51,9 @@
           "title": "המערכת כבר מספרת לנו איפה אנחנו",
           "caption": "שם המשתמש, שם המחשב, המיקום וסוג ההרשאה — בשורה אחת.",
           "narration": "השורה שמחכה לנו נקראת prompt. בדוגמה, student הוא שם המשתמש ו־linux הוא שם המחשב. הטילדה אומרת שאנחנו בתיקיית הבית, וסימן הדולר מציין משתמש רגיל. כשה־prompt מופיע, ה־Shell מוכן לקבל את הפקודה הבאה.",
+          "referenceImage": "../assets/images/real-linux-terminal.png",
+          "referenceAlt": "צילום מטרמינל Linux אמיתי ובו הפקודות whoami ו־pwd לצד ה־prompt student@linux:~$",
+          "referenceCaption": "אותו prompt בתוך Bash אמיתי",
           "tokens": [
             { "text": "student", "label": "משתמש", "tone": "mint" },
             { "text": "@", "label": "מחובר אל", "tone": "dim" },
@@ -128,12 +131,12 @@
           "start": 20,
           "type": "compare",
           "kicker": "Options משנות התנהגות",
-          "title": "קצר או מפורש",
-          "caption": "אפשרויות קצרות מתחילות במקף אחד; ארוכות בשני מקפים.",
+          "title": "אפשרות קצרה או ארוכה",
+          "caption": "בדרך כלל, אפשרויות קצרות מתחילות במקף אחד, ואפשרויות ארוכות בשני מקפים.",
           "narration": "אפשרויות קצרות מתחילות בדרך כלל במקף אחד, למשל מינוס l לתצוגה מפורטת. אפשרויות ארוכות נכתבות בשני מקפים ובשם מלא, למשל מינוס מינוס help. הן קריאות יותר, ולעיתים קל יותר לזכור אותן.",
           "cards": [
-            { "label": "Short option", "title": "-l", "body": "תצוגה מפורטת של הקבצים.", "code": "ls -l" },
-            { "label": "Long option", "title": "--help", "body": "מציגה עזרה קצרה לפקודה.", "code": "ls --help" }
+            { "label": "Short option", "title": "-l", "body": "מציג רשימה מפורטת: הרשאות, בעלים, גודל ותאריך.", "code": "ls -l" },
+            { "label": "Long option", "title": "--help", "body": "מציג הוראות שימוש ואת האפשרויות הזמינות.", "code": "ls --help" }
           ]
         },
         {
@@ -244,26 +247,34 @@
           "type": "terminal",
           "kicker": "מה מסתתר בתיקייה?",
           "title": "ls לעומת ls -la",
-          "caption": "האות a חושפת קבצים שמתחילים בנקודה; l מוסיפה פרטים.",
+          "caption": "האות a חושפת קבצים שמתחילים בנקודה; l מוסיפה הרשאות, בעלים, קבוצה, גודל ותאריך.",
           "narration": "ls רגילה מציגה רשימה קצרה. כשנוסיף מינוס la, האות l תוסיף פרטים כמו הרשאות ובעלים, והאות a תחשוף גם קבצים מוסתרים, שהשם שלהם מתחיל בנקודה. לכן מופיע עכשיו גם bash history.",
           "lines": [
             { "kind": "command", "prompt": "student@linux:~$", "text": "ls" },
             { "kind": "output", "text": "notes.txt  projects" },
             { "kind": "command", "prompt": "student@linux:~$", "text": "ls -la" },
-            { "kind": "output", "text": ".  ..  .bash_history  notes.txt  projects" }
+            { "kind": "output", "text": "total 20" },
+            { "kind": "output", "text": "drwxr-xr-x 3 student student 4.0K Aug 21 ." },
+            { "kind": "output", "text": "drwxr-xr-x 3 root    root    4.0K Aug 21 .." },
+            { "kind": "output", "text": "-rw------- 1 student student  512 Aug 21 .bash_history" },
+            { "kind": "output", "text": "-rw-r--r-- 1 student student  128 Aug 21 notes.txt" },
+            { "kind": "output", "text": "drwxr-xr-x 2 student student 4.0K Aug 21 projects" }
           ]
         },
         {
           "start": 69,
-          "type": "recap",
-          "kicker": "הרגל עבודה בטוח",
-          "title": "לפני כל cd",
-          "caption": "כך לא הולכים לאיבוד גם במערכת קבצים חדשה.",
-          "narration": "אמצו הרגל פשוט: לפני כל מעבר, הריצו pwd כדי לדעת איפה אתם, ls מינוס la כדי לראות מה נמצא שם, ורק אז cd כדי לעבור. שתי נקודות עולות לתיקיית האב, וטילדה מחזירה לתיקיית הבית.",
-          "items": [
-            "pwd — איפה אני?",
-            "ls -la — מה יש כאן?",
-            "cd — לאן אני רוצה לעבור?"
+          "type": "terminal",
+          "kicker": "שני קיצורי דרך לניווט",
+          "title": "עולים לתיקיית האב וחוזרים הביתה",
+          "caption": "שתי נקודות עולות לתיקיית האב; טילדה מחזירה ישירות לתיקיית הבית.",
+          "narration": "נסיים בשני קיצורי דרך שימושיים. אנחנו נמצאים בתוך slash home slash student slash projects slash src. נקליד cd, רווח ושתי נקודות כדי לעלות לתיקיית האב. כשנריץ pwd נראה שעברנו אל slash home slash student slash projects. עכשיו נקליד cd, רווח וטילדה כדי לחזור ישירות לתיקיית הבית. חשוב לשים לב: הטילדה לא מייצגת את תיקיית slash home עצמה, אלא את תיקיית הבית של המשתמש הנוכחי. אצל המשתמש student זו slash home slash student. תיקיית slash home היא תיקיית האב שמכילה את תיקיות הבית של המשתמשים. pwd מאשרת שחזרנו אל slash home slash student.",
+          "lines": [
+            { "kind": "command", "prompt": "student@linux:~/projects/src$", "text": "cd .." },
+            { "kind": "command", "prompt": "student@linux:~/projects$", "text": "pwd" },
+            { "kind": "output", "text": "/home/student/projects" },
+            { "kind": "command", "prompt": "student@linux:~/projects$", "text": "cd ~" },
+            { "kind": "command", "prompt": "student@linux:~$", "text": "pwd" },
+            { "kind": "output", "text": "/home/student" }
           ]
         }
       ],
@@ -272,7 +283,7 @@
         "<code>ls -la</code> מציגה רשימה מפורטת, כולל קבצים מוסתרים.",
         "<code>cd ..</code> עולה תיקייה אחת; <code>cd ~</code> חוזרת לתיקיית הבית."
       ],
-      "transcript": "עכשיו נתחיל לנוע במערכת הקבצים. שלוש פקודות קצרות יספיקו: pwd תגלה איפה אנחנו, ls תראה מה נמצא סביבנו, ו־cd תעביר אותנו לתיקייה אחרת. מערכת הקבצים בנויה כעץ. בראש נמצא השורש, שמסומן בסלאש. בתוכו תיקיות כמו home ו־etc, ובתוכן תיקיות נוספות. כאן המיקום הנוכחי שלנו הוא slash home slash student, והוא מודגש בירוק. נתרגל את הרצף. pwd מציגה את הנתיב הנוכחי: slash home slash student. אחריה ls מציגה שני פריטים, notes dot txt ו־projects. עכשיו cd projects מעבירה אותנו אל תיקיית הפרויקטים. קודם בודקים, אחר כך מסתכלים, ורק אז עוברים. נתיב מוחלט מתחיל בסלאש ומתאר את הדרך המלאה מהשורש, ולכן הוא עובד מכל מקום. נתיב יחסי מתחיל מהמיקום הנוכחי. אם אנחנו כבר בתיקיית הבית, מספיק לכתוב cd projects במקום את הנתיב המלא. ls רגילה מציגה רשימה קצרה. כשנוסיף מינוס la, האות l תוסיף פרטים כמו הרשאות ובעלים, והאות a תחשוף גם קבצים מוסתרים, שהשם שלהם מתחיל בנקודה. לכן מופיע עכשיו גם bash history. אמצו הרגל פשוט: לפני כל מעבר, הריצו pwd כדי לדעת איפה אתם, ls מינוס la כדי לראות מה נמצא שם, ורק אז cd כדי לעבור. שתי נקודות עולות לתיקיית האב, וטילדה מחזירה לתיקיית הבית."
+      "transcript": "עכשיו נתחיל לנוע במערכת הקבצים. שלוש פקודות קצרות יספיקו: pwd תגלה איפה אנחנו, ls תראה מה נמצא סביבנו, ו־cd תעביר אותנו לתיקייה אחרת. מערכת הקבצים בנויה כעץ. בראש נמצא השורש, שמסומן בסלאש. בתוכו תיקיות כמו home ו־etc, ובתוכן תיקיות נוספות. כאן המיקום הנוכחי שלנו הוא slash home slash student, והוא מודגש בירוק. נתרגל את הרצף. pwd מציגה את הנתיב הנוכחי: slash home slash student. אחריה ls מציגה שני פריטים, notes dot txt ו־projects. עכשיו cd projects מעבירה אותנו אל תיקיית הפרויקטים. קודם בודקים, אחר כך מסתכלים, ורק אז עוברים. נתיב מוחלט מתחיל בסלאש ומתאר את הדרך המלאה מהשורש, ולכן הוא עובד מכל מקום. נתיב יחסי מתחיל מהמיקום הנוכחי. אם אנחנו כבר בתיקיית הבית, מספיק לכתוב cd projects במקום את הנתיב המלא. ls רגילה מציגה רשימה קצרה. כשנוסיף מינוס la, האות l תוסיף פרטים כמו הרשאות ובעלים, והאות a תחשוף גם קבצים מוסתרים, שהשם שלהם מתחיל בנקודה. לכן מופיע עכשיו גם bash history. נסיים בשני קיצורי דרך שימושיים. אנחנו נמצאים בתוך slash home slash student slash projects slash src. נקליד cd, רווח ושתי נקודות כדי לעלות לתיקיית האב. כשנריץ pwd נראה שעברנו אל slash home slash student slash projects. עכשיו נקליד cd, רווח וטילדה כדי לחזור ישירות לתיקיית הבית. חשוב לשים לב: הטילדה לא מייצגת את תיקיית slash home עצמה, אלא את תיקיית הבית של המשתמש הנוכחי. אצל המשתמש student זו slash home slash student. תיקיית slash home היא תיקיית האב שמכילה את תיקיות הבית של המשתמשים. pwd מאשרת שחזרנו אל slash home slash student."
     },
     {
       "id": "02-04",
@@ -395,6 +406,72 @@
       "answers": ["cd ~", "cd ..", "pwd ~", "ls /home"],
       "correct": 0,
       "explanation": "הסימן ~ מייצג את תיקיית הבית של המשתמש הנוכחי, ולכן cd ~ עוברת אליה."
+    },
+    {
+      "question": "מה המשמעות של <code dir=\"ltr\">-la</code> בפקודה <code dir=\"ltr\">ls -la</code>?",
+      "answers": ["אפשרות ארוכה אחת", "שילוב של <code dir=\"ltr\">-l</code> ו־<code dir=\"ltr\">-a</code>", "הנתיב שאליו עוברים", "שם של קובץ מוסתר"],
+      "correct": 1,
+      "explanation": "אפשר לקבץ אפשרויות קצרות: <code dir=\"ltr\">-la</code> שקולה ל־<code dir=\"ltr\">-l -a</code>. הראשונה מוסיפה פירוט והשנייה מציגה גם קבצים מוסתרים."
+    },
+    {
+      "question": "איזה מהבאים הוא נתיב מוחלט?",
+      "answers": ["projects", "../projects", "~/projects", "/home/student/projects"],
+      "correct": 3,
+      "explanation": "נתיב מוחלט מתחיל ב־/ ומתאר את הדרך המלאה מהשורש. טילדה היא קיצור דרך שימושי, אך אינה כתיבת הנתיב המוחלט עצמו."
+    },
+    {
+      "question": "אתם נמצאים ב־<code dir=\"ltr\">/home/student/projects</code>. לאן תעביר אתכם <code dir=\"ltr\">cd ..</code>?",
+      "answers": ["/home", "/home/student", "/home/student/projects/..", "/"],
+      "correct": 1,
+      "explanation": "שתי נקודות מייצגות את תיקיית האב. תיקיית האב של projects היא <code dir=\"ltr\">/home/student</code>."
+    },
+    {
+      "question": "מה עושה <code dir=\"ltr\">echo READY &gt; status.txt</code>?",
+      "answers": ["מציגה את הקובץ", "מוסיפה READY בלי למחוק", "כותבת READY ומחליפה תוכן קודם", "מעבירה READY לפקודה אחרת"],
+      "correct": 2,
+      "explanation": "הסימן &gt; מפנה את הפלט לקובץ. אם הקובץ קיים תוכנו נדרס, ואם הוא לא קיים הוא נוצר."
+    },
+    {
+      "question": "מתי נשתמש ב־<code dir=\"ltr\">&gt;&gt;</code> במקום ב־<code dir=\"ltr\">&gt;</code>?",
+      "answers": ["כשרוצים להוסיף לסוף הקובץ", "כשרוצים למחוק קובץ", "כשרוצים לסנן שורות", "כשרוצים לעבור תיקייה"],
+      "correct": 0,
+      "explanation": "שני סימני גדול מ־מוסיפים את הפלט לסוף הקובץ ושומרים את התוכן שכבר נמצא בו."
+    },
+    {
+      "question": "בקובץ יש שלוש שורות שמכילות Linux. מה יחזיר <code dir=\"ltr\">cat README.md | grep Linux | wc -l</code>?",
+      "answers": ["Linux", "README.md", "3", "0"],
+      "correct": 2,
+      "explanation": "grep משאירה שלוש שורות, ו־<code dir=\"ltr\">wc -l</code> סופרת אותן ולכן מחזירה 3."
+    },
+    {
+      "question": "מה מאפיין בדרך כלל קובץ מוסתר ב־Linux?",
+      "answers": ["השם שלו מתחיל בנקודה", "אין לו סיומת", "הוא נמצא רק ב־/etc", "הוא שייך תמיד ל־root"],
+      "correct": 0,
+      "explanation": "ב־Linux שמות של קבצים ותיקיות מוסתרים מתחילים בנקודה, למשל <code dir=\"ltr\">.bash_history</code>."
+    },
+    {
+      "question": "מה מסמן בדרך כלל התו <code dir=\"ltr\">$</code> בסוף ה־prompt?",
+      "answers": ["שהפקודה נכשלה", "שהמשתמש רגיל ולא root", "שאנחנו בתוך /home", "שהקובץ מוסתר"],
+      "correct": 1,
+      "explanation": "ב־prompt נפוץ, $ מסמן משתמש רגיל ו־# מסמן root. חשוב לזכור שאפשר להתאים אישית את ה־prompt."
+    },
+    {
+      "question": "כיצד מבקשים מ־<code dir=\"ltr\">ls</code> להציג תקציר שימוש ואפשרויות?",
+      "answers": ["ls -la", "ls --help", "pwd ls", "cat --ls"],
+      "correct": 1,
+      "explanation": "בפקודות GNU רבות, ובכללן ls, האפשרות <code dir=\"ltr\">--help</code> מציגה הוראות שימוש ורשימת אפשרויות."
+    },
+    {
+      "question": "מה עושה <code dir=\"ltr\">grep Linux README.md</code>?",
+      "answers": ["סופרת את כל השורות", "משאירה שורות שמכילות Linux", "משנה את שם הקובץ", "עוברת לתיקיית Linux"],
+      "correct": 1,
+      "explanation": "grep מחפשת תבנית טקסט ומדפיסה את השורות שבהן היא מופיעה. החיפוש הזה רגיש לאותיות גדולות וקטנות."
+    },
+    {
+      "question": "מה עושה <code dir=\"ltr\">cat README.md | grep Linux &gt;&gt; matches.txt</code>?",
+      "answers": ["מוסיפה ל־matches.txt את השורות שמכילות Linux", "מחליפה את README.md", "סופרת את השורות בקובץ", "מעבירה את matches.txt לתיקייה אחרת"],
+      "correct": 0,
+      "explanation": "cat מפיקה את תוכן הקובץ, grep מסננת שורות עם Linux, ו־&gt;&gt; מוסיף את התוצאה לסוף matches.txt."
     }
   ]
 }

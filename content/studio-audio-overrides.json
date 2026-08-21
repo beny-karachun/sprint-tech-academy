@@ -1,4 +1,341 @@
 {
   "version": 1,
-  "lessons": {}
+  "lessons": {
+    "chapter-02::02-01": {
+      "chapterId": "chapter-02",
+      "lessonId": "02-01",
+      "mode": "scenes",
+      "sceneCount": 6,
+      "scenes": {
+        "0": {
+          "index": 0,
+          "takeId": "746900c2-9215-4078-80d0-a1b89fd5b5a6",
+          "source": "clean",
+          "audio": "../audio/studio/chapter-02/02-01-scene-01-20260821T115459180066Z-746900c2-921.mp3",
+          "audioUrl": "/audio/studio/chapter-02/02-01-scene-01-20260821T115459180066Z-746900c2-921.mp3",
+          "duration": 15.39,
+          "publishedAt": "2026-08-21T11:54:59.635993+00:00"
+        },
+        "1": {
+          "index": 1,
+          "takeId": "e260646f-b827-4e4a-b11d-895226bb446e",
+          "source": "clean",
+          "audio": "../audio/studio/chapter-02/02-01-scene-02-20260821T120217660615Z-e260646f-b82.mp3",
+          "audioUrl": "/audio/studio/chapter-02/02-01-scene-02-20260821T120217660615Z-e260646f-b82.mp3",
+          "duration": 19.05,
+          "publishedAt": "2026-08-21T12:02:18.132687+00:00"
+        },
+        "2": {
+          "index": 2,
+          "takeId": "3bd5acc5-5d59-48aa-befa-98dc34f515d7",
+          "source": "clean",
+          "audio": "../audio/studio/chapter-02/02-01-scene-03-20260821T120316281705Z-3bd5acc5-5d5.mp3",
+          "audioUrl": "/audio/studio/chapter-02/02-01-scene-03-20260821T120316281705Z-3bd5acc5-5d5.mp3",
+          "duration": 16.53,
+          "publishedAt": "2026-08-21T12:03:16.753012+00:00"
+        },
+        "3": {
+          "index": 3,
+          "takeId": "8e275fff-39c4-4515-bf30-5eefbc95ccca",
+          "source": "clean",
+          "audio": "../audio/studio/chapter-02/02-01-scene-04-20260821T123340934961Z-8e275fff-39c.mp3",
+          "audioUrl": "/audio/studio/chapter-02/02-01-scene-04-20260821T123340934961Z-8e275fff-39c.mp3",
+          "duration": 17.91,
+          "publishedAt": "2026-08-21T12:33:41.388169+00:00"
+        },
+        "4": {
+          "index": 4,
+          "takeId": "264d4be8-29f3-47b7-8c25-a0f3057a104a",
+          "source": "clean",
+          "audio": "../audio/studio/chapter-02/02-01-scene-05-20260821T123454794221Z-264d4be8-29f.mp3",
+          "audioUrl": "/audio/studio/chapter-02/02-01-scene-05-20260821T123454794221Z-264d4be8-29f.mp3",
+          "duration": 21.09,
+          "publishedAt": "2026-08-21T12:34:55.303712+00:00"
+        },
+        "5": {
+          "index": 5,
+          "takeId": "0b248e79-db8f-4b7b-8295-923cc6b87f52",
+          "source": "clean",
+          "audio": "../audio/studio/chapter-02/02-01-scene-06-20260821T123543538003Z-0b248e79-db8.mp3",
+          "audioUrl": "/audio/studio/chapter-02/02-01-scene-06-20260821T123543538003Z-0b248e79-db8.mp3",
+          "duration": 13.41,
+          "publishedAt": "2026-08-21T12:35:43.954008+00:00"
+        }
+      },
+      "complete": true,
+      "publishedAt": "2026-08-21T12:35:43.954008+00:00",
+      "audio": "../audio/studio/chapter-02/02-01-assembled-20260821T123543538003Z.mp3",
+      "audioUrl": "/audio/studio/chapter-02/02-01-assembled-20260821T123543538003Z.mp3",
+      "sceneStarts": [
+        0.0,
+        15.39,
+        34.44,
+        50.97,
+        68.88,
+        89.97
+      ],
+      "sceneDurations": [
+        15.39,
+        19.05,
+        16.53,
+        17.91,
+        21.09,
+        13.41
+      ],
+      "duration": 103.38,
+      "source": "clean"
+    },
+    "chapter-02::02-02": {
+      "chapterId": "chapter-02",
+      "lessonId": "02-02",
+      "mode": "scenes",
+      "sceneCount": 6,
+      "scenes": {
+        "0": {
+          "index": 0,
+          "takeId": "9d9d2fa0-0625-49f5-b6fb-c179b4eca6a4",
+          "source": "clean",
+          "audio": "../audio/studio/chapter-02/02-02-scene-01-20260821T123843881358Z-9d9d2fa0-062.mp3",
+          "audioUrl": "/audio/studio/chapter-02/02-02-scene-01-20260821T123843881358Z-9d9d2fa0-062.mp3",
+          "duration": 12.27,
+          "publishedAt": "2026-08-21T12:38:44.315628+00:00"
+        },
+        "1": {
+          "index": 1,
+          "takeId": "8b364509-859a-404d-a6b1-1cf1ac34e337",
+          "source": "clean",
+          "audio": "../audio/studio/chapter-02/02-02-scene-02-20260821T123845604012Z-8b364509-859.mp3",
+          "audioUrl": "/audio/studio/chapter-02/02-02-scene-02-20260821T123845604012Z-8b364509-859.mp3",
+          "duration": 18.27,
+          "publishedAt": "2026-08-21T12:38:46.068551+00:00"
+        },
+        "2": {
+          "index": 2,
+          "takeId": "b178ec06-bced-4501-b7c9-800ac52754e9",
+          "source": "clean",
+          "audio": "../audio/studio/chapter-02/02-02-scene-03-20260821T124658832846Z-b178ec06-bce.mp3",
+          "audioUrl": "/audio/studio/chapter-02/02-02-scene-03-20260821T124658832846Z-b178ec06-bce.mp3",
+          "duration": 15.81,
+          "publishedAt": "2026-08-21T12:46:59.296184+00:00"
+        },
+        "3": {
+          "index": 3,
+          "takeId": "23096ab8-edab-459b-a1bf-69236b30c664",
+          "source": "clean",
+          "audio": "../audio/studio/chapter-02/02-02-scene-04-20260821T124855482262Z-23096ab8-eda.mp3",
+          "audioUrl": "/audio/studio/chapter-02/02-02-scene-04-20260821T124855482262Z-23096ab8-eda.mp3",
+          "duration": 16.17,
+          "publishedAt": "2026-08-21T12:48:55.940218+00:00"
+        },
+        "4": {
+          "index": 4,
+          "takeId": "41e43ce2-583e-4b0d-a868-4bbdfc578e3b",
+          "source": "clean",
+          "audio": "../audio/studio/chapter-02/02-02-scene-05-20260821T125012429174Z-41e43ce2-583.mp3",
+          "audioUrl": "/audio/studio/chapter-02/02-02-scene-05-20260821T125012429174Z-41e43ce2-583.mp3",
+          "duration": 18.51,
+          "publishedAt": "2026-08-21T12:50:12.902341+00:00"
+        },
+        "5": {
+          "index": 5,
+          "takeId": "ce4f71c2-786f-45fc-b375-c23d67aa7edb",
+          "source": "clean",
+          "audio": "../audio/studio/chapter-02/02-02-scene-06-20260821T125103298465Z-ce4f71c2-786.mp3",
+          "audioUrl": "/audio/studio/chapter-02/02-02-scene-06-20260821T125103298465Z-ce4f71c2-786.mp3",
+          "duration": 14.49,
+          "publishedAt": "2026-08-21T12:51:03.747153+00:00"
+        }
+      },
+      "complete": true,
+      "publishedAt": "2026-08-21T12:51:03.747153+00:00",
+      "audio": "../audio/studio/chapter-02/02-02-assembled-20260821T125103298465Z.mp3",
+      "audioUrl": "/audio/studio/chapter-02/02-02-assembled-20260821T125103298465Z.mp3",
+      "sceneStarts": [
+        0.0,
+        12.27,
+        30.54,
+        46.35,
+        62.52,
+        81.03
+      ],
+      "sceneDurations": [
+        12.27,
+        18.27,
+        15.81,
+        16.17,
+        18.51,
+        14.49
+      ],
+      "duration": 95.52,
+      "source": "clean"
+    },
+    "chapter-02::02-03": {
+      "chapterId": "chapter-02",
+      "lessonId": "02-03",
+      "mode": "scenes",
+      "sceneCount": 6,
+      "scenes": {
+        "0": {
+          "index": 0,
+          "takeId": "5b8f8d8b-a9c3-450c-9c23-d5c8a8bdb459",
+          "source": "clean",
+          "audio": "../audio/studio/chapter-02/02-03-scene-01-20260821T125359996570Z-5b8f8d8b-a9c.mp3",
+          "audioUrl": "/audio/studio/chapter-02/02-03-scene-01-20260821T125359996570Z-5b8f8d8b-a9c.mp3",
+          "duration": 13.17,
+          "publishedAt": "2026-08-21T12:54:00.431420+00:00"
+        },
+        "1": {
+          "index": 1,
+          "takeId": "b223101f-88b1-4b92-9659-67a61cb253a4",
+          "source": "clean",
+          "audio": "../audio/studio/chapter-02/02-03-scene-02-20260821T125432822592Z-b223101f-88b.mp3",
+          "audioUrl": "/audio/studio/chapter-02/02-03-scene-02-20260821T125432822592Z-b223101f-88b.mp3",
+          "duration": 19.17,
+          "publishedAt": "2026-08-21T12:54:33.307900+00:00"
+        },
+        "2": {
+          "index": 2,
+          "takeId": "b2b2aef7-8c4e-4456-a227-646dc2a8b8c4",
+          "source": "clean",
+          "audio": "../audio/studio/chapter-02/02-03-scene-03-20260821T125616438489Z-b2b2aef7-8c4.mp3",
+          "audioUrl": "/audio/studio/chapter-02/02-03-scene-03-20260821T125616438489Z-b2b2aef7-8c4.mp3",
+          "duration": 20.91,
+          "publishedAt": "2026-08-21T12:56:16.930036+00:00"
+        },
+        "3": {
+          "index": 3,
+          "takeId": "13f88f6e-2f39-449b-8aef-1a3fd5808f79",
+          "source": "clean",
+          "audio": "../audio/studio/chapter-02/02-03-scene-04-20260821T125724051309Z-13f88f6e-2f3.mp3",
+          "audioUrl": "/audio/studio/chapter-02/02-03-scene-04-20260821T125724051309Z-13f88f6e-2f3.mp3",
+          "duration": 17.79,
+          "publishedAt": "2026-08-21T12:57:24.526878+00:00"
+        },
+        "4": {
+          "index": 4,
+          "takeId": "404985c3-a9b1-4b4a-a831-2976b5d11d10",
+          "source": "clean",
+          "audio": "../audio/studio/chapter-02/02-03-scene-05-20260821T130355105437Z-404985c3-a9b.mp3",
+          "audioUrl": "/audio/studio/chapter-02/02-03-scene-05-20260821T130355105437Z-404985c3-a9b.mp3",
+          "duration": 19.11,
+          "publishedAt": "2026-08-21T13:03:55.584221+00:00"
+        },
+        "5": {
+          "index": 5,
+          "takeId": "a7e96be4-5a0d-4209-b589-fc45fef86bd0",
+          "source": "clean",
+          "audio": "../audio/studio/chapter-02/02-03-scene-06-20260821T131356608206Z-a7e96be4-5a0.mp3",
+          "audioUrl": "/audio/studio/chapter-02/02-03-scene-06-20260821T131356608206Z-a7e96be4-5a0.mp3",
+          "duration": 47.01,
+          "publishedAt": "2026-08-21T13:13:57.297097+00:00"
+        }
+      },
+      "complete": true,
+      "publishedAt": "2026-08-21T13:13:57.297097+00:00",
+      "audio": "../audio/studio/chapter-02/02-03-assembled-20260821T131356608206Z.mp3",
+      "audioUrl": "/audio/studio/chapter-02/02-03-assembled-20260821T131356608206Z.mp3",
+      "sceneStarts": [
+        0.0,
+        13.17,
+        32.34,
+        53.25,
+        71.04,
+        90.15
+      ],
+      "sceneDurations": [
+        13.17,
+        19.17,
+        20.91,
+        17.79,
+        19.11,
+        47.01
+      ],
+      "duration": 137.16,
+      "source": "clean"
+    },
+    "chapter-02::02-04": {
+      "chapterId": "chapter-02",
+      "lessonId": "02-04",
+      "mode": "scenes",
+      "sceneCount": 6,
+      "scenes": {
+        "0": {
+          "index": 0,
+          "takeId": "0a12375a-3535-4db0-aea6-f0a7237cc3c8",
+          "source": "clean",
+          "audio": "../audio/studio/chapter-02/02-04-scene-01-20260821T131502419071Z-0a12375a-353.mp3",
+          "audioUrl": "/audio/studio/chapter-02/02-04-scene-01-20260821T131502419071Z-0a12375a-353.mp3",
+          "duration": 13.05,
+          "publishedAt": "2026-08-21T13:15:02.851904+00:00"
+        },
+        "1": {
+          "index": 1,
+          "takeId": "c230d03f-0a2e-431e-a441-88d81c549815",
+          "source": "clean",
+          "audio": "../audio/studio/chapter-02/02-04-scene-02-20260821T131649932626Z-c230d03f-0a2.mp3",
+          "audioUrl": "/audio/studio/chapter-02/02-04-scene-02-20260821T131649932626Z-c230d03f-0a2.mp3",
+          "duration": 16.83,
+          "publishedAt": "2026-08-21T13:16:50.405599+00:00"
+        },
+        "2": {
+          "index": 2,
+          "takeId": "b8769e4b-cd30-49ac-8eef-ecf28d511317",
+          "source": "clean",
+          "audio": "../audio/studio/chapter-02/02-04-scene-03-20260821T131821328347Z-b8769e4b-cd3.mp3",
+          "audioUrl": "/audio/studio/chapter-02/02-04-scene-03-20260821T131821328347Z-b8769e4b-cd3.mp3",
+          "duration": 16.65,
+          "publishedAt": "2026-08-21T13:18:21.782000+00:00"
+        },
+        "3": {
+          "index": 3,
+          "takeId": "d229747e-dccf-4226-ade0-73da04978c94",
+          "source": "clean",
+          "audio": "../audio/studio/chapter-02/02-04-scene-04-20260821T132833918544Z-d229747e-dcc.mp3",
+          "audioUrl": "/audio/studio/chapter-02/02-04-scene-04-20260821T132833918544Z-d229747e-dcc.mp3",
+          "duration": 16.23,
+          "publishedAt": "2026-08-21T13:28:34.379409+00:00"
+        },
+        "4": {
+          "index": 4,
+          "takeId": "3a7178d0-d3e7-4b02-9bfc-3b091511fa98",
+          "source": "clean",
+          "audio": "../audio/studio/chapter-02/02-04-scene-05-20260821T132947805458Z-3a7178d0-d3e.mp3",
+          "audioUrl": "/audio/studio/chapter-02/02-04-scene-05-20260821T132947805458Z-3a7178d0-d3e.mp3",
+          "duration": 18.15,
+          "publishedAt": "2026-08-21T13:29:48.267035+00:00"
+        },
+        "5": {
+          "index": 5,
+          "takeId": "1fafb25b-af99-4896-9bed-14d0f02e825d",
+          "source": "clean",
+          "audio": "../audio/studio/chapter-02/02-04-scene-06-20260821T133306581468Z-1fafb25b-af9.mp3",
+          "audioUrl": "/audio/studio/chapter-02/02-04-scene-06-20260821T133306581468Z-1fafb25b-af9.mp3",
+          "duration": 14.91,
+          "publishedAt": "2026-08-21T13:33:07.014730+00:00"
+        }
+      },
+      "complete": true,
+      "publishedAt": "2026-08-21T13:33:07.014730+00:00",
+      "audio": "../audio/studio/chapter-02/02-04-assembled-20260821T133306581468Z.mp3",
+      "audioUrl": "/audio/studio/chapter-02/02-04-assembled-20260821T133306581468Z.mp3",
+      "sceneStarts": [
+        0.0,
+        13.05,
+        29.88,
+        46.53,
+        62.76,
+        80.91
+      ],
+      "sceneDurations": [
+        13.05,
+        16.83,
+        16.65,
+        16.23,
+        18.15,
+        14.91
+      ],
+      "duration": 95.82,
+      "source": "clean"
+    }
+  }
 }

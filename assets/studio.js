@@ -89,6 +89,7 @@
     denoiseStrength: 'balanced',
     courseAudioAvailable: false,
     takeLibrary: [],
+    libraryMediaUrls: [],
     libraryView: 'folders',
     openLibraryFolders: {},
     toastTimer: 0
@@ -415,11 +416,25 @@
   }
 
   function renderTakeLibrary(records) {
+    state.libraryMediaUrls.forEach((url) => URL.revokeObjectURL(url));
+    state.libraryMediaUrls = [];
     elements.libraryList.classList.toggle('is-folder-view', state.libraryView === 'folders');
     const children = state.libraryView === 'folders'
       ? buildFolderLibrary(records)
       : records.map((record) => buildLibraryItem(record));
     elements.libraryList.replaceChildren(...children);
+  }
+
+  function createLibraryMediaUrl(blob) {
+    const url = URL.createObjectURL(blob);
+    state.libraryMediaUrls.push(url);
+    return url;
+  }
+
+  function pauseOtherLibraryPlayers(activePlayer) {
+    elements.libraryList.querySelectorAll('audio.library-player').forEach((player) => {
+      if (player !== activePlayer && !player.paused) player.pause();
+    });
   }
 
   function updateCourseAudioStatus() {
@@ -489,9 +504,8 @@
       badges.append(cleanBadge);
     }
     const publishedAudio = catalogLesson(record.chapterId, record.lessonId)?.publishedAudio;
-    const isPublished = sceneNumber
-      ? publishedAudio?.scenes?.[String(record.sceneIndex)]?.takeId === record.id
-      : publishedAudio?.takeId === record.id;
+    const publishedEntry = sceneNumber ? publishedAudio?.scenes?.[String(record.sceneIndex)] : publishedAudio;
+    const isPublished = publishedEntry?.takeId === record.id;
     if (isPublished) {
       const publishedBadge = document.createElement('i');
       publishedBadge.className = 'is-published';
@@ -511,13 +525,44 @@
     if (!state.courseAudioAvailable) publishButton.title = 'יש להפעיל מחדש את scripts/studio_server.py כדי לפרסם פס קול';
     else if (!record.cleanBlob) publishButton.title = 'הכפתור יופעל אוטומטית כשניקוי הרעשים יסתיים';
     actions.append(publishButton);
-    if (isPublished && !sceneNumber) actions.append(createLibraryButton('חזרה למקור', 'unpublish', record.id));
+    if (isPublished) {
+      const unpublishButton = createLibraryButton(sceneNumber ? 'הסרה מהקורס' : 'חזרה למקור', 'unpublish', record.id, 'is-unpublish');
+      unpublishButton.disabled = !state.courseAudioAvailable;
+      if (!state.courseAudioAvailable) unpublishButton.title = 'יש להפעיל מחדש את scripts/studio_server.py לפני שינוי פס הקול';
+      actions.append(unpublishButton);
+    }
     actions.append(createLibraryButton('הורדת מקור', 'download-source', record.id));
     if (record.cleanBlob) actions.append(createLibraryButton('הורדת נקי', 'download-clean', record.id));
     const removeButton = createLibraryButton('מחיקה', 'delete', record.id, 'is-danger');
     removeButton.setAttribute('aria-label', `מחיקת ${title.textContent}`);
     actions.append(removeButton);
-    item.append(details, actions);
+
+    const publishedUsesClean = isPublished && publishedEntry?.source === 'clean';
+    const useCleanPlayback = publishedUsesClean || (!isPublished && Boolean(record.cleanBlob));
+    const playbackBlob = useCleanPlayback && record.cleanBlob ? record.cleanBlob : record.rawBlob;
+    const playback = document.createElement('div');
+    playback.className = 'library-playback';
+    const playbackLabel = document.createElement('span');
+    playbackLabel.className = useCleanPlayback && record.cleanBlob ? 'is-clean' : 'is-source';
+    playbackLabel.textContent = isPublished
+      ? `פעיל בקורס · ${useCleanPlayback && record.cleanBlob ? 'גרסה נקייה' : 'מקור'}`
+      : `האזנה · ${useCleanPlayback && record.cleanBlob ? 'גרסה נקייה' : 'מקור'}`;
+    playback.append(playbackLabel);
+    if (playbackBlob) {
+      const player = document.createElement('audio');
+      player.className = 'library-player';
+      player.controls = true;
+      player.preload = 'metadata';
+      player.src = createLibraryMediaUrl(playbackBlob);
+      player.setAttribute('aria-label', `השמעת ${title.textContent} · ${useCleanPlayback && record.cleanBlob ? 'גרסה נקייה' : 'מקור'}`);
+      player.addEventListener('play', () => pauseOtherLibraryPlayers(player));
+      playback.append(player);
+    } else {
+      const unavailable = document.createElement('small');
+      unavailable.textContent = 'קובץ ההקלטה אינו זמין בדפדפן הזה';
+      playback.append(unavailable);
+    }
+    item.append(details, actions, playback);
     return item;
   }
 
@@ -775,7 +820,13 @@
 
   function applyPublishedTimings(lesson) {
     const published = catalogLesson(currentChapter()?.id, lesson?.id)?.publishedAudio;
-    if (!lesson || !Array.isArray(published?.sceneStarts) || published.sceneStarts.length !== lesson.scenes.length) return;
+    if (!lesson) return;
+    if (!Array.isArray(published?.sceneStarts) || published.sceneStarts.length !== lesson.scenes.length) {
+      lesson.scenes.forEach((scene) => {
+        if (Object.hasOwn(scene, 'studioOriginalStart')) scene.start = scene.studioOriginalStart;
+      });
+      return;
+    }
     lesson.scenes.forEach((scene, index) => {
       if (!Object.hasOwn(scene, 'studioOriginalStart')) scene.studioOriginalStart = scene.start;
       scene.start = Number(published.sceneStarts[index]) || 0;
@@ -1502,10 +1553,40 @@
     }
   }
 
+  async function unpublishCourseScene(chapterId, lessonId, sceneIndex) {
+    if (!chapterId || !lessonId || !Number.isInteger(sceneIndex)) return;
+    if (['recording', 'paused', 'preparing'].includes(state.status)) throw new Error('סיימו את ההקלטה הנוכחית לפני שינוי פס הקול');
+    setStatus('processing', `מסיר את שקופית ${sceneIndex + 1} מהקורס…`);
+    try {
+      const query = new URLSearchParams({ chapterId, lessonId, sceneIndex: String(sceneIndex) });
+      const response = await fetch(`/api/course-audio?${query}`, { method: 'DELETE' });
+      if (!response.ok) {
+        const detail = await response.json().catch(() => ({ error: `HTTP ${response.status}` }));
+        throw new Error(detail.error || `HTTP ${response.status}`);
+      }
+      const result = await response.json();
+      if (!result.removed) throw new Error('ההקלטה הזו כבר אינה פעילה בקורס');
+      const lesson = catalogLesson(chapterId, lessonId);
+      if (lesson) lesson.publishedAudio = result.published || null;
+      await refreshTakeLibrary();
+      reloadPublishedPreview(chapterId, lessonId);
+      setStatus(state.takeBlob ? 'done' : 'idle', `שקופית ${sceneIndex + 1} הוסרה מהקורס`);
+      showToast(`שקופית ${sceneIndex + 1} חזרה לקריינות המקורית · עכשיו אפשר למחוק את הטייק`);
+    } catch (error) {
+      setStatus(state.takeBlob ? 'done' : 'idle', state.takeBlob ? 'הטייק מוכן' : 'מוכן לטייק חדש');
+      throw error;
+    }
+  }
+
   async function unpublishStoredTake(id) {
     const record = await getStoredTake(id);
     if (!record) return;
-    await unpublishCourseAudio(resolveRecordChapterId(record), record.lessonId);
+    const chapterId = resolveRecordChapterId(record);
+    if (Number.isInteger(record.sceneIndex)) {
+      await unpublishCourseScene(chapterId, record.lessonId, record.sceneIndex);
+    } else {
+      await unpublishCourseAudio(chapterId, record.lessonId);
+    }
   }
 
   async function removeStoredTake(id) {
@@ -1515,7 +1596,7 @@
     const isPublished = Number.isInteger(record.sceneIndex)
       ? publishedAudio?.scenes?.[String(record.sceneIndex)]?.takeId === record.id
       : publishedAudio?.takeId === record.id;
-    if (isPublished) throw new Error('הטייק פעיל כרגע בקורס. החזירו קודם את השיעור לפס הקול המקורי.');
+    if (isPublished) throw new Error('הטייק פעיל כרגע בקורס. לחצו קודם על „הסרה מהקורס”.');
     const approved = window.confirm(`למחוק את הטייק של „${record.lessonTitle || record.lessonId}”? אי אפשר לבטל את הפעולה.`);
     if (!approved) return;
     await deleteStoredTake(id);
@@ -1577,7 +1658,7 @@
       const catalog = await response.json();
       if (!Array.isArray(catalog.chapters) || !catalog.chapters.length) throw new Error('לא נמצאו קובצי פרקים בתיקיית content');
       state.courseAudioAvailable = catalog.capabilities?.publishAudio === true
-        && Number(catalog.capabilities?.courseAudioApiVersion) >= 2;
+        && Number(catalog.capabilities?.courseAudioApiVersion) >= 3;
       state.catalog = catalog.chapters;
       elements.chapterSelect.replaceChildren(...state.catalog.map((chapter, chapterIndex) => {
         const option = document.createElement('option');
@@ -1723,7 +1804,10 @@
     }
   });
 
-  window.addEventListener('beforeunload', stopStreams);
+  window.addEventListener('beforeunload', () => {
+    stopStreams();
+    state.libraryMediaUrls.forEach((url) => URL.revokeObjectURL(url));
+  });
   readLibraryPreferences();
   setLibraryView(state.libraryView, false);
   loadContent();

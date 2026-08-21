@@ -23,7 +23,7 @@
       <div class="hero-stats stagger-item" aria-label="נתוני הפרק">
         <div><strong>4</strong><span>שיעורים קצרים</span></div>
         <div><strong>1</strong><span>מעבדה מעשית</span></div>
-        <div><strong>5</strong><span>שאלות סיכום</span></div>
+        <div><strong>16</strong><span>שאלות סיכום</span></div>
       </div>
     </header>
 
@@ -54,7 +54,13 @@
         <button class="path-step is-quiz" type="button" data-panel="quiz">
           <span class="step-state">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a3 3 0 1 1 4.8 2.4c-1.2.9-1.8 1.3-1.8 2.6M12 20h.01"/></svg>
-          </span><span><strong>בדיקת ידע</strong><small>5 שאלות</small></span>
+          </span><span><strong>בדיקת ידע</strong><small>16 שאלות</small></span>
+        </button>
+        <span class="path-line" aria-hidden="true"></span>
+        <button class="path-step is-summary" type="button" data-panel="summary">
+          <span class="step-state">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"/></svg>
+          </span><span><strong>סיכום הפרק</strong><small>דף עזר והשלמה</small></span>
         </button>
       </div>
     </nav>
@@ -138,30 +144,65 @@
       <section class="content-panel" id="lab-panel" aria-labelledby="lab-title" hidden>
         <div class="section-heading">
           <div>
-            <span class="section-kicker">מעבדה מודרכת · 10–15 דקות</span>
-            <h2 id="lab-title">מצאו את קובץ הפרויקט דרך המסוף</h2>
-            <p>המסוף הבא הוא סימולטור בטוח. הקלידו את הפקודות לפי המשימות ותקבלו משוב מידי.</p>
+            <span class="section-kicker">מעבדה מודרכת · 25–35 דקות</span>
+            <h2 id="lab-title">מהיסודות ועד pipeline מלא</h2>
+            <p>התקדמו בארבעה שלבים. נסו לפתור כל משימה בעצמכם, והשתמשו ברמז רק כשצריך.</p>
           </div>
-          <div class="lab-score"><strong id="lab-progress-count">0/4</strong><span>משימות</span></div>
+          <div class="lab-score"><strong id="lab-progress-count">0/16</strong><span>משימות</span></div>
         </div>
 
         <div class="lab-layout">
           <aside class="mission-card">
             <div class="mission-header">
               <span class="mission-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v14H5zM8 9l2 2-2 2M12 13h4"/></svg></span>
-              <span><strong>המשימה שלכם</strong><small>עבדו לפי הסדר</small></span>
+              <span><strong>מסלול התרגול</strong><small>16 משימות בארבעה שלבים</small></span>
             </div>
-            <ol class="mission-list" id="mission-list">
-              <li data-mission="pwd"><span class="mission-check"></span><p>בדקו באיזו תיקייה אתם נמצאים בעזרת <code>pwd</code>.</p></li>
-              <li data-mission="ls"><span class="mission-check"></span><p>הציגו גם קבצים מוסתרים בעזרת <code>ls -la</code>.</p></li>
-              <li data-mission="cd"><span class="mission-check"></span><p>עברו אל <code>/home/student/projects</code>.</p></li>
-              <li data-mission="pipe"><span class="mission-check"></span><p>הציגו רק שורות עם Linux: <code>cat README.md | grep Linux</code>.</p></li>
-            </ol>
-            <button class="hint-button" id="hint-button" type="button">
+            <div class="mission-groups" id="mission-list">
+              <section class="mission-group" aria-labelledby="mission-stage-1">
+                <div class="mission-group-heading"><span>1</span><div><strong id="mission-stage-1">מתמצאים</strong><small>המשתמש, המיקום והתוכן</small></div></div>
+                <ol class="mission-list">
+                  <li data-mission="whoami"><span class="mission-check"></span><p>בדקו מי המשתמש שמחובר כרגע.</p></li>
+                  <li data-mission="pwd-home"><span class="mission-check"></span><p>הציגו את הנתיב המלא של המיקום הנוכחי.</p></li>
+                  <li data-mission="ls-all"><span class="mission-check"></span><p>הציגו רשימה מפורטת שכוללת גם קבצים מוסתרים.</p></li>
+                </ol>
+              </section>
+
+              <section class="mission-group" aria-labelledby="mission-stage-2">
+                <div class="mission-group-heading"><span>2</span><div><strong id="mission-stage-2">מנווטים</strong><small>יחסי, מוחלט וקיצורי דרך</small></div></div>
+                <ol class="mission-list" start="4">
+                  <li data-mission="cd-relative"><span class="mission-check"></span><p>עברו לתיקיית <code>projects</code> באמצעות נתיב יחסי.</p></li>
+                  <li data-mission="pwd-project"><span class="mission-check"></span><p>ודאו בעזרת פקודה שאתם בתוך תיקיית הפרויקט.</p></li>
+                  <li data-mission="cd-parent"><span class="mission-check"></span><p>עלו תיקייה אחת בעזרת קיצור הדרך המתאים.</p></li>
+                  <li data-mission="cd-absolute"><span class="mission-check"></span><p>חזרו לפרויקט באמצעות הנתיב המוחלט.</p></li>
+                  <li data-mission="cd-home"><span class="mission-check"></span><p>חזרו ישירות לתיקיית הבית בעזרת טילדה.</p></li>
+                </ol>
+              </section>
+
+              <section class="mission-group" aria-labelledby="mission-stage-3">
+                <div class="mission-group-heading"><span>3</span><div><strong id="mission-stage-3">קוראים ומסננים</strong><small>קבצים, grep ו־pipes</small></div></div>
+                <ol class="mission-list" start="9">
+                  <li data-mission="cat-readme"><span class="mission-check"></span><p>חזרו ל־<code>projects</code> והציגו את תוכן <code>README.md</code>.</p></li>
+                  <li data-mission="grep-direct"><span class="mission-check"></span><p>מצאו בקובץ רק שורות שמכילות את המילה <code>Linux</code>.</p></li>
+                  <li data-mission="pipe-filter"><span class="mission-check"></span><p>בצעו את אותו סינון באמצעות <code>cat</code> ו־pipe.</p></li>
+                  <li data-mission="pipe-count"><span class="mission-check"></span><p>הוסיפו ל־pipeline פקודה שסופרת את השורות שנשארו.</p></li>
+                </ol>
+              </section>
+
+              <section class="mission-group" aria-labelledby="mission-stage-4">
+                <div class="mission-group-heading"><span>4</span><div><strong id="mission-stage-4">שומרים ומבקשים עזרה</strong><small>redirect ובדיקה עצמאית</small></div></div>
+                <ol class="mission-list" start="13">
+                  <li data-mission="redirect-write"><span class="mission-check"></span><p>כתבו את המילה <code>READY</code> לקובץ חדש בשם <code>status.txt</code>.</p></li>
+                  <li data-mission="redirect-append"><span class="mission-check"></span><p>הוסיפו את המילה <code>DONE</code> לסוף אותו קובץ בלי למחוק את הקיים.</p></li>
+                  <li data-mission="verify-status"><span class="mission-check"></span><p>הציגו את הקובץ וודאו ששתי השורות נשמרו.</p></li>
+                  <li data-mission="help-ls"><span class="mission-check"></span><p>בקשו מ־<code>ls</code> להציג את הוראות השימוש שלה.</p></li>
+                </ol>
+              </section>
+            </div>
+            <button class="hint-button" id="hint-button" type="button" aria-expanded="false" aria-controls="hint-copy">
               <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2a6 6 0 0 0-3.5 10.9V16h7v-3.1A6 6 0 0 0 10 2ZM7 19h6"/></svg>
-              הצגת רמז
+              רמז למשימה הבאה
             </button>
-            <p class="hint-copy" id="hint-copy" hidden>התחילו ב־<code>pwd</code>. לאחר כל פקודה לחצו Enter ועברו למשימה הבאה.</p>
+            <p class="hint-copy" id="hint-copy" hidden></p>
           </aside>
 
           <div class="terminal-card" dir="ltr">
@@ -194,7 +235,7 @@
             <div>
               <span class="section-kicker">בדיקת ידע · ללא הגבלת זמן</span>
               <h2 id="quiz-title">רגע לפני שממשיכים</h2>
-              <p>ענו על חמש שאלות קצרות. אחרי השליחה תקבלו הסבר לכל תשובה.</p>
+              <p>ענו על 16 שאלות—חלקן בודקות זיכרון וחלקן דורשות לקרוא פקודה או לחזות תוצאה.</p>
             </div>
             <div class="quiz-score" id="quiz-score" hidden><strong>0%</strong><span>הציון שלכם</span></div>
           </div>
@@ -204,6 +245,59 @@
           <div class="quiz-actions">
             <button class="secondary-button" type="button" id="quiz-reset" hidden>ניסיון נוסף</button>
             <button class="primary-button" type="submit" form="quiz-form" id="quiz-submit">בדיקת תשובות</button>
+            <button class="primary-button" type="button" id="go-to-summary" hidden>לסיכום הפרק</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="content-panel" id="summary-panel" aria-labelledby="summary-title" hidden>
+        <div class="summary-shell">
+          <div class="section-heading summary-heading">
+            <div>
+              <span class="section-kicker">סיכום הפרק · Linux Fundamentals</span>
+              <h2 id="summary-title">מפת הדרך שלכם במסוף</h2>
+              <p>כל מה שלמדתם בפרק, מרוכז בדף אחד שאפשר לחזור אליו לפני המעבדה הבאה.</p>
+            </div>
+            <div class="summary-completion" id="summary-completion"><strong>כמעט שם</strong><span>מצב הפרק</span></div>
+          </div>
+
+          <div class="summary-progress-grid" aria-label="מצב ההתקדמות בפרק">
+            <article><span>שיעורים</span><strong id="summary-lessons">0/4</strong><small>הושלמו</small></article>
+            <article><span>מעבדה</span><strong id="summary-lab">0/16</strong><small>משימות</small></article>
+            <article><span>בדיקת ידע</span><strong id="summary-quiz">—</strong><small>ציון אחרון</small></article>
+          </div>
+
+          <div class="summary-topic-grid">
+            <article class="summary-topic"><span>01</span><div><h3>Terminal ו־Shell</h3><p>הטרמינל הוא הממשק; ה־Shell קורא את הפקודה ומפעיל תוכניות.</p><code>student@linux:~$</code></div></article>
+            <article class="summary-topic"><span>02</span><div><h3>מבנה פקודה</h3><p>שם התוכנית מגיע ראשון, ואחריו אפשרויות וארגומנטים לפי הצורך.</p><code>ls -la /etc</code></div></article>
+            <article class="summary-topic"><span>03</span><div><h3>ניווט</h3><p>בודקים מיקום, מציגים תוכן ועוברים בין תיקיות.</p><code>pwd · ls · cd</code></div></article>
+            <article class="summary-topic"><span>04</span><div><h3>חיבור פקודות</h3><p>Pipe מעביר פלט קדימה; redirect שומר אותו בקובץ.</p><code>| · &gt; · &gt;&gt;</code></div></article>
+          </div>
+
+          <section class="summary-reference" aria-labelledby="summary-reference-title">
+            <div class="summary-block-heading"><span>דף עזר</span><h3 id="summary-reference-title">הפקודות והסימנים שכדאי לזכור</h3></div>
+            <div class="summary-command-list" dir="ltr">
+              <div><code>whoami</code><span dir="rtl">מי המשתמש הנוכחי</span></div>
+              <div><code>pwd</code><span dir="rtl">מהו הנתיב הנוכחי</span></div>
+              <div><code>ls -la</code><span dir="rtl">פירוט מלא, כולל מוסתרים</span></div>
+              <div><code>cd ..</code><span dir="rtl">עלייה לתיקיית האב</span></div>
+              <div><code>cd ~</code><span dir="rtl">חזרה לתיקיית הבית</span></div>
+              <div><code>cat FILE</code><span dir="rtl">הצגת תוכן קובץ</span></div>
+              <div><code>grep WORD FILE</code><span dir="rtl">סינון שורות לפי טקסט</span></div>
+              <div><code>|</code><span dir="rtl">העברת stdout לפקודה הבאה</span></div>
+              <div><code>&gt;</code><span dir="rtl">כתיבה והחלפת תוכן</span></div>
+              <div><code>&gt;&gt;</code><span dir="rtl">הוספה לסוף קובץ</span></div>
+            </div>
+          </section>
+
+          <section class="summary-next-step">
+            <div><span class="section-kicker">לפני שמסיימים</span><h3>נסו להסביר את הפקודה הזו בקול</h3><p>מה כל חלק עושה, ולאן התוצאה מגיעה?</p></div>
+            <code dir="ltr">cat README.md | grep Linux &gt;&gt; matches.txt</code>
+          </section>
+
+          <div class="panel-footer summary-actions">
+            <button class="secondary-button" type="button" id="summary-back-to-quiz">חזרה לבדיקת הידע</button>
+            <button class="primary-button" type="button" id="complete-summary">סיימתי את הפרק</button>
           </div>
         </div>
       </section>

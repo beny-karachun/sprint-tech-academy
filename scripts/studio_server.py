@@ -218,7 +218,7 @@ def build_course_catalog() -> dict:
     audio_overrides = load_audio_overrides().get("lessons", {})
     chapters: list[dict] = []
     errors: list[dict] = []
-    capabilities = {"publishAudio": bool(FFMPEG and FFPROBE), "courseAudioApiVersion": 2}
+    capabilities = {"publishAudio": bool(FFMPEG and FFPROBE), "courseAudioApiVersion": 3}
 
     if not content_directory.is_dir():
         return {
@@ -498,14 +498,50 @@ class StudioHandler(SimpleHTTPRequestHandler):
         query = parse_qs(parsed.query)
         chapter_id = query.get("chapterId", [""])[0]
         lesson_id = query.get("lessonId", [""])[0]
+        scene_index_value = query.get("sceneIndex", [None])[0]
         if not chapter_id or not lesson_id:
             self.send_json({"error": "chapterId and lessonId are required."}, HTTPStatus.BAD_REQUEST)
             return
+        scene_index: int | None = None
+        if scene_index_value is not None:
+            try:
+                scene_index = int(scene_index_value)
+            except ValueError:
+                self.send_json({"error": "sceneIndex must be a number."}, HTTPStatus.BAD_REQUEST)
+                return
+            if scene_index < 0:
+                self.send_json({"error": "sceneIndex must be zero or greater."}, HTTPStatus.BAD_REQUEST)
+                return
         with COURSE_AUDIO_LOCK:
             overrides = load_audio_overrides()
-            removed = overrides["lessons"].pop(audio_override_key(chapter_id, lesson_id), None)
+            key = audio_override_key(chapter_id, lesson_id)
+            published = overrides["lessons"].get(key)
+            if scene_index is None:
+                removed = overrides["lessons"].pop(key, None)
+                published = None
+            else:
+                removed = None
+                if isinstance(published, dict) and published.get("mode") == "scenes":
+                    removed = published.get("scenes", {}).pop(str(scene_index), None)
+                    if published.get("scenes"):
+                        published["complete"] = False
+                        published["publishedAt"] = datetime.now(timezone.utc).isoformat()
+                        for field in ("audio", "audioUrl", "sceneStarts", "sceneDurations", "duration"):
+                            published.pop(field, None)
+                        overrides["lessons"][key] = published
+                    else:
+                        overrides["lessons"].pop(key, None)
+                        published = None
             write_audio_overrides(overrides)
-        self.send_json({"removed": bool(removed), "chapterId": chapter_id, "lessonId": lesson_id})
+        self.send_json(
+            {
+                "removed": bool(removed),
+                "chapterId": chapter_id,
+                "lessonId": lesson_id,
+                "sceneIndex": scene_index,
+                "published": published,
+            }
+        )
 
     def do_POST(self) -> None:
         request_path = urlsplit(self.path).path

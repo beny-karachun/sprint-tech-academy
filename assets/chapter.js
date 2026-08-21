@@ -7,7 +7,8 @@
   const panelMap = {
     lesson: document.querySelector('#lesson-panel'),
     lab: document.querySelector('#lab-panel'),
-    quiz: document.querySelector('#quiz-panel')
+    quiz: document.querySelector('#quiz-panel'),
+    summary: document.querySelector('#summary-panel')
   };
 
   const elements = {
@@ -46,8 +47,36 @@
     quizSubmit: document.querySelector('#quiz-submit'),
     quizReset: document.querySelector('#quiz-reset'),
     quizScore: document.querySelector('#quiz-score'),
+    goToSummary: document.querySelector('#go-to-summary'),
+    summaryBackToQuiz: document.querySelector('#summary-back-to-quiz'),
+    summaryComplete: document.querySelector('#complete-summary'),
+    summaryCompletion: document.querySelector('#summary-completion'),
+    summaryLessons: document.querySelector('#summary-lessons'),
+    summaryLab: document.querySelector('#summary-lab'),
+    summaryQuiz: document.querySelector('#summary-quiz'),
     toast: document.querySelector('#toast'),
     toastMessage: document.querySelector('#toast-message')
+  };
+
+  const labMissionIds = [...elements.missionList.querySelectorAll('[data-mission]')]
+    .map((item) => item.dataset.mission);
+  const labHints = {
+    whoami: 'חשבו על השאלה באנגלית: <code>who am I</code>.',
+    'pwd-home': 'השתמשו בפקודה שמדפיסה את ה־working directory.',
+    'ls-all': 'שלבו את האפשרויות הקצרות <code>-l</code> ו־<code>-a</code>.',
+    'cd-relative': 'אתם כבר בתיקיית הבית, לכן מספיק יעד יחסי: <code>cd projects</code>.',
+    'pwd-project': 'הריצו שוב את הפקודה שמדפיסה את הנתיב הנוכחי.',
+    'cd-parent': 'שתי נקודות מייצגות את תיקיית האב: <code>cd ..</code>.',
+    'cd-absolute': 'הנתיב המלא מתחיל בשורש: <code>cd /home/student/projects</code>.',
+    'cd-home': 'טילדה מייצגת את תיקיית הבית: <code>cd ~</code>.',
+    'cat-readme': 'עברו תחילה ל־<code>projects</code>, ואז השתמשו ב־<code>cat</code>.',
+    'grep-direct': 'הפקודה מקבלת תבנית ואז קובץ: <code>grep Linux README.md</code>.',
+    'pipe-filter': 'חברו את <code>cat README.md</code> אל <code>grep Linux</code> בעזרת <code>|</code>.',
+    'pipe-count': 'הוסיפו בסוף ה־pipeline את <code>wc -l</code>.',
+    'redirect-write': 'הפיקו READY עם <code>echo</code> והפנו אותו בעזרת <code>&gt;</code>.',
+    'redirect-append': 'הפיקו DONE והשתמשו הפעם ב־<code>&gt;&gt;</code>.',
+    'verify-status': 'הציגו את תוכן <code>status.txt</code> באמצעות <code>cat</code>.',
+    'help-ls': 'הוסיפו ל־<code>ls</code> את האפשרות הארוכה <code>--help</code>.'
   };
 
   let content;
@@ -65,6 +94,7 @@
       completedLessons: [false, false, false, false],
       labMissions: [],
       quizScore: null,
+      summaryViewed: false,
       percent: 0
     };
   }
@@ -72,7 +102,11 @@
   function readProgress() {
     try {
       const stored = JSON.parse(localStorage.getItem(storageKey));
-      return { ...defaultProgress(), ...(stored || {}) };
+      const restored = { ...defaultProgress(), ...(stored || {}) };
+      restored.labMissions = Array.isArray(restored.labMissions)
+        ? restored.labMissions.filter((mission) => labMissionIds.includes(mission))
+        : [];
+      return restored;
     } catch {
       return defaultProgress();
     }
@@ -81,10 +115,11 @@
   let progress = readProgress();
 
   function calculateProgress() {
-    const lessonPoints = progress.completedLessons.filter(Boolean).length * 12.5;
-    const labPoints = (progress.labMissions.length / 4) * 25;
-    const quizPoints = progress.quizScore >= 80 ? 25 : 0;
-    return Math.round(Math.min(100, lessonPoints + labPoints + quizPoints));
+    const lessonPoints = progress.completedLessons.filter(Boolean).length * 10;
+    const labPoints = (progress.labMissions.length / labMissionIds.length) * 35;
+    const quizPoints = progress.quizScore >= 80 ? 20 : 0;
+    const summaryPoints = progress.summaryViewed ? 5 : 0;
+    return Math.round(Math.min(100, lessonPoints + labPoints + quizPoints + summaryPoints));
   }
 
   function saveProgress(message) {
@@ -157,11 +192,11 @@
           <div class="live-compare-grid">
             ${scene.cards.map((card, index) => `
               <article class="live-compare-card" style="--item-index:${index}">
-                <span class="live-card-icon">${card.icon ? iconFor(card.icon) : `<strong>${card.title}</strong>`}</span>
+                <span class="live-card-icon">${card.icon ? iconFor(card.icon) : `<strong dir="ltr">${card.title}</strong>`}</span>
                 <small>${card.label}</small>
                 ${card.icon ? `<h4>${card.title}</h4>` : ''}
                 <p>${card.body}</p>
-                ${card.code ? `<code>${card.code}</code>` : ''}
+                ${card.code ? `<code dir="ltr">${card.code}</code>` : ''}
               </article>`).join('')}
           </div>
           ${sceneCaption(scene)}
@@ -187,14 +222,24 @@
       return `
         <section class="live-scene live-syntax-scene" data-scene-type="syntax">
           ${sceneHeading(scene)}
-          <div class="live-syntax-terminal" dir="ltr">
-            <div class="live-window-bar"><span><i></i><i></i><i></i></span><small>bash</small></div>
-            <div class="live-syntax-line">
-              ${scene.tokens.map((token, index) => `
-                <span class="live-syntax-token tone-${token.tone}" style="--item-index:${index}">
-                  <code>${token.text}</code><small>${token.label}</small>
-                </span>`).join('')}
+          <div class="live-syntax-media ${scene.referenceImage ? 'has-reference' : ''}">
+            <div class="live-syntax-terminal" dir="ltr">
+              <div class="live-window-bar"><span><i></i><i></i><i></i></span><small>bash</small></div>
+              <div class="live-syntax-line">
+                ${scene.tokens.map((token, index) => `
+                  <span class="live-syntax-token tone-${token.tone}" style="--item-index:${index}">
+                    <code>${token.text}</code><small>${token.label}</small>
+                  </span>`).join('')}
+              </div>
             </div>
+            ${scene.referenceImage ? `
+              <figure class="live-real-terminal">
+                <div class="live-real-terminal-label"><i aria-hidden="true"></i><span>צילום מטרמינל אמיתי</span></div>
+                <div class="live-real-terminal-frame">
+                  <img src="${scene.referenceImage}" alt="${scene.referenceAlt || 'צילום מסך מטרמינל Linux אמיתי'}" decoding="async">
+                </div>
+                <figcaption>${scene.referenceCaption || 'כך זה נראה בפועל'}</figcaption>
+              </figure>` : ''}
           </div>
           ${sceneCaption(scene)}
         </section>`;
@@ -374,10 +419,19 @@
       nextPanel.hidden = false;
       requestAnimationFrame(() => nextPanel.classList.add('is-active'));
       currentPanel = panel;
+      if (panel === 'summary') renderSummary();
       updatePathState();
       window.scrollTo({ top: document.querySelector('.learning-path').offsetTop - 12, behavior: 'smooth' });
       if (panel === 'lab') elements.terminalInput.focus({ preventScroll: true });
     }, 160);
+  }
+
+  function updateLabHint() {
+    const nextMission = labMissionIds.find((mission) => !progress.labMissions.includes(mission));
+    elements.hintCopy.innerHTML = nextMission
+      ? labHints[nextMission]
+      : 'כל הכבוד — השלמתם את כל משימות המעבדה.';
+    elements.hintButton.disabled = !nextMission;
   }
 
   function updatePathState() {
@@ -388,18 +442,35 @@
       const active = panel === currentPanel && (!isLesson || lessonIndex === currentLesson);
       let complete = false;
       if (isLesson) complete = Boolean(progress.completedLessons[lessonIndex]);
-      if (panel === 'lab') complete = progress.labMissions.length === 4;
+      if (panel === 'lab') complete = progress.labMissions.length === labMissionIds.length;
       if (panel === 'quiz') complete = progress.quizScore >= 80;
+      if (panel === 'summary') complete = progress.summaryViewed;
       step.classList.toggle('is-active', active);
       step.classList.toggle('is-complete', complete);
       if (active) step.setAttribute('aria-current', isLesson ? 'step' : 'page');
       else step.removeAttribute('aria-current');
     });
 
-    elements.missionList.querySelectorAll('li').forEach((item) => {
-      item.classList.toggle('is-complete', progress.labMissions.includes(item.dataset.mission));
+    let currentMissionMarked = false;
+    elements.missionList.querySelectorAll('[data-mission]').forEach((item) => {
+      const complete = progress.labMissions.includes(item.dataset.mission);
+      const current = !complete && !currentMissionMarked;
+      item.classList.toggle('is-complete', complete);
+      item.classList.toggle('is-current', current);
+      if (current) {
+        item.setAttribute('aria-current', 'step');
+        currentMissionMarked = true;
+      } else {
+        item.removeAttribute('aria-current');
+      }
     });
-    elements.labCount.textContent = `${progress.labMissions.length}/4`;
+    elements.missionList.querySelectorAll('.mission-group').forEach((group) => {
+      const missions = [...group.querySelectorAll('[data-mission]')];
+      group.classList.toggle('is-complete', missions.every((item) => progress.labMissions.includes(item.dataset.mission)));
+    });
+    elements.labCount.textContent = `${progress.labMissions.length}/${labMissionIds.length}`;
+    updateLabHint();
+    if (elements.summaryLessons) renderSummary();
   }
 
   function renderQuiz() {
@@ -424,6 +495,24 @@
       elements.quizScore.hidden = false;
       elements.quizScore.querySelector('strong').textContent = `${progress.quizScore}%`;
     }
+    elements.goToSummary.hidden = progress.quizScore === null;
+  }
+
+  function renderSummary() {
+    if (!content || !elements.summaryLessons) return;
+    const completedLessons = progress.completedLessons.filter(Boolean).length;
+    const labComplete = progress.labMissions.length === labMissionIds.length;
+    const quizComplete = progress.quizScore >= 80;
+    const requirementsComplete = completedLessons === content.lessons.length && labComplete && quizComplete;
+    elements.summaryLessons.textContent = `${completedLessons}/${content.lessons.length}`;
+    elements.summaryLab.textContent = `${progress.labMissions.length}/${labMissionIds.length}`;
+    elements.summaryQuiz.textContent = progress.quizScore === null ? '—' : `${progress.quizScore}%`;
+    elements.summaryCompletion.querySelector('strong').textContent = progress.summaryViewed && requirementsComplete
+      ? 'הפרק הושלם'
+      : requirementsComplete ? 'מוכנים לסיום' : 'עוד קצת';
+    elements.summaryCompletion.classList.toggle('is-complete', progress.summaryViewed && requirementsComplete);
+    elements.summaryComplete.classList.toggle('is-complete', progress.summaryViewed);
+    elements.summaryComplete.textContent = progress.summaryViewed ? 'סיכום הפרק הושלם' : 'סיימתי את הפרק';
   }
 
   function gradeQuiz(event) {
@@ -431,7 +520,7 @@
     const cards = [...elements.quizForm.querySelectorAll('.question-card')];
     const selections = cards.map((card, index) => card.querySelector(`input[name="question-${index}"]:checked`));
     if (selections.some((selection) => !selection)) {
-      showToast('יש לענות על כל חמש השאלות לפני הבדיקה');
+      showToast(`יש לענות על כל ${content.quiz.length} השאלות לפני הבדיקה`);
       selections.find((selection) => !selection)?.focus?.();
       return;
     }
@@ -454,7 +543,8 @@
     elements.quizScore.querySelector('strong').textContent = `${progress.quizScore}%`;
     elements.quizSubmit.hidden = true;
     elements.quizReset.hidden = false;
-    saveProgress(progress.quizScore >= 80 ? 'מעולה — פרק הפיילוט הושלם!' : 'הציון נשמר. אפשר לנסות שוב כדי להגיע ל־80%');
+    elements.goToSummary.hidden = false;
+    saveProgress(progress.quizScore >= 80 ? 'מעולה — בדיקת הידע הושלמה!' : 'הציון נשמר. אפשר לנסות שוב כדי להגיע ל־80%');
     window.scrollTo({ top: document.querySelector('#quiz-panel').offsetTop - 10, behavior: 'smooth' });
   }
 
@@ -462,6 +552,7 @@
     renderQuiz();
     elements.quizSubmit.hidden = false;
     elements.quizReset.hidden = true;
+    elements.goToSummary.hidden = true;
     elements.quizScore.hidden = true;
     elements.quizForm.querySelector('input')?.focus();
   }
@@ -470,7 +561,7 @@
     return { cwd: '/home/student', history: [], historyIndex: 0 };
   }
 
-  const directories = {
+  const initialDirectories = {
     '/': ['home', 'var', 'etc'],
     '/home': ['student'],
     '/home/student': ['.bash_history', 'notes.txt', 'projects'],
@@ -480,14 +571,26 @@
     '/etc': ['hostname']
   };
 
-  const files = {
+  const initialFiles = {
     '/home/student/.bash_history': 'pwd\nls -la\ncd projects',
     '/home/student/notes.txt': 'Remember: practice a little every day.',
-    '/home/student/projects/README.md': 'Linux Fundamentals pilot\nPractice Linux commands safely\nThe Shell connects you to Linux\nFinish the Linux lab',
+    '/home/student/projects/README.md': 'Linux Fundamentals pilot\nPractice Linux commands safely\nThe Shell connects you to Linux\nFinish the guided lab',
     '/home/student/projects/commands.txt': 'pwd\nls -la\ncd /home/student/projects',
     '/var/log/auth.log': 'Accepted password for student\nSession opened\nSession closed',
     '/etc/hostname': 'linux-lab'
   };
+
+  let directories;
+  let files;
+
+  function resetTerminalFileSystem() {
+    directories = Object.fromEntries(
+      Object.entries(initialDirectories).map(([path, entries]) => [path, [...entries]])
+    );
+    files = { ...initialFiles };
+  }
+
+  resetTerminalFileSystem();
 
   function normalizePath(input) {
     const base = input.startsWith('/') ? [] : terminalState.cwd.split('/').filter(Boolean);
@@ -513,9 +616,10 @@
     const args = tokens.slice(1);
 
     if (!command) return { output: '' };
-    if (command === 'help') return { output: 'Available: pwd, ls, cd, cat, grep, wc, echo, whoami, history, clear' };
+    if (command === 'help') return { output: 'Available: pwd, ls, cd, cat, grep, wc, echo, date, whoami, man, history, clear\nRedirection: > overwrite, >> append · Pipe: |' };
     if (command === 'pwd') return { output: terminalState.cwd };
     if (command === 'whoami') return { output: 'student' };
+    if (command === 'date') return { output: new Date().toString() };
     if (command === 'history') return { output: terminalState.history.map((item, index) => `${String(index + 1).padStart(3)}  ${item}`).join('\n') };
     if (command === 'clear') return { output: '', clear: true };
     if (command === 'echo') return { output: args.join(' ') };
@@ -529,6 +633,9 @@
     }
 
     if (command === 'ls') {
+      if (args.includes('--help')) {
+        return { output: 'Usage: ls [OPTION]... [FILE]...\n  -a   include hidden entries\n  -l   use a long listing format\n  --help   display this help' };
+      }
       const flags = args.filter((arg) => arg.startsWith('-')).join('');
       const targetArg = args.find((arg) => !arg.startsWith('-'));
       const target = targetArg ? normalizePath(targetArg) : terminalState.cwd;
@@ -574,6 +681,19 @@
     return `${base === '/' ? '' : base}/${name}`;
   }
 
+  function redirectOutput(targetArg, operator, output) {
+    const target = normalizePath(targetArg);
+    const parent = target.split('/').slice(0, -1).join('/') || '/';
+    const name = target.split('/').filter(Boolean).at(-1);
+    if (!name || !directories[parent] || directories[target]) {
+      return { error: `redirect: cannot write to '${targetArg}'` };
+    }
+    const previous = files[target] || '';
+    files[target] = operator === '>>' && previous ? `${previous}\n${output}` : output;
+    if (!directories[parent].includes(name)) directories[parent].push(name);
+    return { output: '' };
+  }
+
   function executeCommand(rawCommand) {
     const command = rawCommand.trim();
     if (!command) return;
@@ -583,11 +703,17 @@
     appendTerminalLine(`${terminalPromptText()} ${command}`, 'terminal-command-line', true);
     let pipedInput = '';
     let result = { output: '' };
-    const segments = command.split('|').map((segment) => segment.trim());
+    const redirectMatch = command.match(/^(.*?)(>>|>)\s*([^\s]+)\s*$/);
+    const commandBody = redirectMatch ? redirectMatch[1].trim() : command;
+    const segments = commandBody.split('|').map((segment) => segment.trim());
     for (const segment of segments) {
       result = executeSingle(segment, pipedInput);
       if (result.error || result.clear) break;
       pipedInput = result.output;
+    }
+
+    if (!result.error && !result.clear && redirectMatch) {
+      result = redirectOutput(redirectMatch[3], redirectMatch[2], result.output);
     }
 
     if (result.clear) resetTerminalOutput();
@@ -627,11 +753,25 @@
 
   function evaluateMissions(command) {
     const compact = command.replace(/\s+/g, ' ').trim();
+    const tokens = compact.split(' ');
+    const lsFlags = tokens[0] === 'ls' ? tokens.filter((token) => token.startsWith('-')).join('') : '';
     const achieved = [];
-    if (compact === 'pwd') achieved.push('pwd');
-    if (/^ls\s+-(la|al)$/.test(compact)) achieved.push('ls');
-    if (terminalState.cwd === '/home/student/projects') achieved.push('cd');
-    if (compact === 'cat README.md | grep Linux' && terminalState.cwd === '/home/student/projects') achieved.push('pipe');
+    if (compact === 'whoami') achieved.push('whoami');
+    if (compact === 'pwd' && terminalState.cwd === '/home/student') achieved.push('pwd-home');
+    if (tokens[0] === 'ls' && lsFlags.includes('l') && lsFlags.includes('a') && terminalState.cwd === '/home/student') achieved.push('ls-all');
+    if (compact === 'cd projects' && terminalState.cwd === '/home/student/projects') achieved.push('cd-relative');
+    if (compact === 'pwd' && terminalState.cwd === '/home/student/projects') achieved.push('pwd-project');
+    if (compact === 'cd ..' && terminalState.cwd === '/home/student') achieved.push('cd-parent');
+    if (compact === 'cd /home/student/projects' && terminalState.cwd === '/home/student/projects') achieved.push('cd-absolute');
+    if (/^cd(?:\s+~)?$/.test(compact) && terminalState.cwd === '/home/student') achieved.push('cd-home');
+    if (compact === 'cat README.md' && terminalState.cwd === '/home/student/projects') achieved.push('cat-readme');
+    if (compact === 'grep Linux README.md' && terminalState.cwd === '/home/student/projects') achieved.push('grep-direct');
+    if (compact === 'cat README.md | grep Linux' && terminalState.cwd === '/home/student/projects') achieved.push('pipe-filter');
+    if (compact === 'cat README.md | grep Linux | wc -l' && terminalState.cwd === '/home/student/projects') achieved.push('pipe-count');
+    if (/^echo READY\s*>\s*status\.txt$/.test(compact) && files['/home/student/projects/status.txt'] === 'READY') achieved.push('redirect-write');
+    if (/^echo DONE\s*>>\s*status\.txt$/.test(compact) && files['/home/student/projects/status.txt'] === 'READY\nDONE') achieved.push('redirect-append');
+    if (compact === 'cat status.txt' && files['/home/student/projects/status.txt'] === 'READY\nDONE') achieved.push('verify-status');
+    if (compact === 'ls --help') achieved.push('help-ls');
 
     let changed = false;
     achieved.forEach((mission) => {
@@ -641,7 +781,7 @@
       }
     });
     if (changed) {
-      const finished = progress.labMissions.length === 4;
+      const finished = progress.labMissions.length === labMissionIds.length;
       saveProgress(finished ? 'המעבדה הושלמה — מצוין!' : 'משימה הושלמה');
     }
   }
@@ -673,6 +813,7 @@
       }
       renderLesson(0);
       renderQuiz();
+      renderSummary();
       updatePathState();
       updateTerminalPrompt();
       saveProgress();
@@ -778,8 +919,7 @@
   elements.hintButton.addEventListener('click', () => {
     const wasHidden = elements.hintCopy.hidden;
     elements.hintCopy.hidden = !wasHidden;
-    elements.hintButton.firstChild;
-    elements.hintButton.lastChild;
+    elements.hintButton.setAttribute('aria-expanded', String(wasHidden));
   });
 
   elements.terminalForm.addEventListener('submit', (event) => {
@@ -798,12 +938,20 @@
 
   elements.terminalReset.addEventListener('click', () => {
     terminalState = createTerminalState();
+    resetTerminalFileSystem();
     updateTerminalPrompt();
     resetTerminalOutput();
     elements.terminalInput.focus();
   });
 
   document.querySelector('#go-to-quiz').addEventListener('click', () => switchPanel('quiz'));
+  elements.goToSummary.addEventListener('click', () => switchPanel('summary'));
+  elements.summaryBackToQuiz.addEventListener('click', () => switchPanel('quiz'));
+  elements.summaryComplete.addEventListener('click', () => {
+    progress.summaryViewed = true;
+    saveProgress('סיכום הפרק הושלם');
+    renderSummary();
+  });
   document.querySelector('[data-go-lesson]').addEventListener('click', (event) => switchPanel('lesson', Number(event.currentTarget.dataset.goLesson)));
   elements.quizForm.addEventListener('submit', gradeQuiz);
   elements.quizReset.addEventListener('click', resetQuiz);
@@ -816,6 +964,7 @@
     if (event.data?.type === 'sprint-course-reset') {
       progress = defaultProgress();
       terminalState = createTerminalState();
+      resetTerminalFileSystem();
       resetTerminalOutput();
       updateTerminalPrompt();
       resetQuiz();
