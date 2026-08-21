@@ -22,6 +22,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DEEP_FILTER = ROOT / "tools" / "deepfilter" / "deep-filter"
 AUDIO_OVERRIDES = ROOT / "content" / "studio-audio-overrides.json"
 FFMPEG = shutil.which("ffmpeg")
+FFPROBE = shutil.which("ffprobe")
 MAX_UPLOAD_BYTES = 750 * 1024 * 1024
 PROCESSING_LOCK = threading.Lock()
 COURSE_AUDIO_LOCK = threading.Lock()
@@ -114,13 +115,110 @@ def safe_identifier(value: str, fallback: str) -> str:
     return safe_value or fallback
 
 
+def probe_audio_duration(path: Path) -> float:
+    if not FFPROBE:
+        raise RuntimeError("ffprobe is required to calculate slide duration.")
+    completed = subprocess.run(
+        [
+            FFPROBE,
+            "-v",
+            "error",
+            "-show_entries",
+            "format=duration",
+            "-of",
+            "default=noprint_wrappers=1:nokey=1",
+            str(path),
+        ],
+        cwd=ROOT,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        timeout=60,
+        check=False,
+    )
+    if completed.returncode != 0:
+        raise RuntimeError((completed.stderr or "Could not read audio duration.").strip())
+    try:
+        duration = float(completed.stdout.strip())
+    except ValueError as error:
+        raise RuntimeError("Could not read audio duration.") from error
+    if duration <= 0:
+        raise RuntimeError("The recording has no measurable audio duration.")
+    return round(duration, 3)
+
+
+def resolve_published_audio(reference: str) -> Path:
+    resolved = resolve_project_reference(reference, AUDIO_OVERRIDES.parent)
+    if not resolved or not resolved.is_file():
+        raise RuntimeError("A published slide recording is missing from disk.")
+    return resolved
+
+
+def assemble_scene_audio(entry: dict, output_directory: Path, safe_lesson_id: str, timestamp: str, temp_dir: Path) -> dict:
+    scene_count = int(entry["sceneCount"])
+    scene_records = [entry["scenes"][str(index)] for index in range(scene_count)]
+    concat_path = temp_dir / "slides.txt"
+    concat_path.write_text(
+        "".join(f"file '{resolve_published_audio(scene['audio']).as_posix()}'\n" for scene in scene_records),
+        encoding="utf-8",
+    )
+    filename = f"{safe_lesson_id}-assembled-{timestamp}.mp3"
+    assembled_path = temp_dir / filename
+    run_command(
+        [
+            FFMPEG,
+            "-y",
+            "-hide_banner",
+            "-loglevel",
+            "error",
+            "-f",
+            "concat",
+            "-safe",
+            "0",
+            "-i",
+            str(concat_path),
+            "-vn",
+            "-ac",
+            "1",
+            "-ar",
+            "48000",
+            "-c:a",
+            "libmp3lame",
+            "-b:a",
+            "192k",
+            str(assembled_path),
+        ]
+    )
+    output_path = output_directory / filename
+    staged_path = output_directory / f".{filename}.tmp"
+    try:
+        shutil.copyfile(assembled_path, staged_path)
+        os.replace(staged_path, output_path)
+    finally:
+        staged_path.unlink(missing_ok=True)
+
+    durations = [round(float(scene["duration"]), 3) for scene in scene_records]
+    starts: list[float] = []
+    elapsed = 0.0
+    for duration in durations:
+        starts.append(round(elapsed, 3))
+        elapsed += duration
+    return {
+        "audio": f"../{output_path.relative_to(ROOT).as_posix()}",
+        "audioUrl": project_url(output_path),
+        "sceneStarts": starts,
+        "sceneDurations": durations,
+        "duration": round(elapsed, 3),
+    }
+
+
 def build_course_catalog() -> dict:
     content_directory = ROOT / "content"
     previews = discover_chapter_previews()
     audio_overrides = load_audio_overrides().get("lessons", {})
     chapters: list[dict] = []
     errors: list[dict] = []
-    capabilities = {"publishAudio": bool(FFMPEG), "courseAudioApiVersion": 1}
+    capabilities = {"publishAudio": bool(FFMPEG and FFPROBE), "courseAudioApiVersion": 2}
 
     if not content_directory.is_dir():
         return {
@@ -258,8 +356,8 @@ class StudioHandler(SimpleHTTPRequestHandler):
         return None
 
     def publish_course_audio(self) -> None:
-        if not FFMPEG:
-            self.send_json({"error": "ffmpeg is required to publish course audio."}, HTTPStatus.SERVICE_UNAVAILABLE)
+        if not FFMPEG or not FFPROBE:
+            self.send_json({"error": "ffmpeg and ffprobe are required to publish course audio."}, HTTPStatus.SERVICE_UNAVAILABLE)
             return
 
         content_length = self.request_content_length()
@@ -274,18 +372,37 @@ class StudioHandler(SimpleHTTPRequestHandler):
         lesson_id = unquote(self.headers.get("X-Lesson-Id", "").strip())
         take_id = unquote(self.headers.get("X-Take-Id", "take").strip())
         source_variant = self.headers.get("X-Source-Variant", "source").strip()
-        if not chapter_id or not lesson_id or not self.catalog_lesson(chapter_id, lesson_id):
+        lesson_metadata = self.catalog_lesson(chapter_id, lesson_id) if chapter_id and lesson_id else None
+        if not lesson_metadata:
             self.send_json({"error": "The selected chapter or lesson does not exist."}, HTTPStatus.BAD_REQUEST)
             return
         if source_variant not in {"source", "clean"}:
             self.send_json({"error": "Unknown recording variant."}, HTTPStatus.BAD_REQUEST)
             return
 
+        scene_index_header = self.headers.get("X-Scene-Index")
+        scene_count_header = self.headers.get("X-Scene-Count")
+        is_scene_recording = scene_index_header is not None or scene_count_header is not None
+        scene_index: int | None = None
+        scene_count: int | None = None
+        if is_scene_recording:
+            try:
+                scene_index = int(scene_index_header or "")
+                scene_count = int(scene_count_header or "")
+            except ValueError:
+                self.send_json({"error": "Invalid slide index or slide count."}, HTTPStatus.BAD_REQUEST)
+                return
+            expected_count = int(lesson_metadata.get("sceneCount") or 0)
+            if scene_count != expected_count or scene_index < 0 or scene_index >= scene_count:
+                self.send_json({"error": "The selected slide does not exist in this lesson."}, HTTPStatus.BAD_REQUEST)
+                return
+
         safe_chapter_id = safe_identifier(chapter_id, "chapter")
         safe_lesson_id = safe_identifier(lesson_id, "lesson")
         safe_take_id = safe_identifier(take_id, "take")
         timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
-        filename = f"{safe_lesson_id}-{timestamp}-{safe_take_id[:12]}.mp3"
+        scene_label = f"-scene-{scene_index + 1:02d}" if scene_index is not None else ""
+        filename = f"{safe_lesson_id}{scene_label}-{timestamp}-{safe_take_id[:12]}.mp3"
         output_directory = ROOT / "audio" / "studio" / safe_chapter_id
         output_path = output_directory / filename
         staged_output_path = output_directory / f".{filename}.tmp"
@@ -319,18 +436,50 @@ class StudioHandler(SimpleHTTPRequestHandler):
             output_directory.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(converted_path, staged_output_path)
             os.replace(staged_output_path, output_path)
-            published = {
-                "chapterId": chapter_id,
-                "lessonId": lesson_id,
-                "takeId": take_id,
-                "source": source_variant,
-                "audio": f"../{output_path.relative_to(ROOT).as_posix()}",
-                "audioUrl": project_url(output_path),
-                "publishedAt": datetime.now(timezone.utc).isoformat(),
-            }
+            duration = probe_audio_duration(output_path)
             with COURSE_AUDIO_LOCK:
                 overrides = load_audio_overrides()
-                overrides["lessons"][audio_override_key(chapter_id, lesson_id)] = published
+                key = audio_override_key(chapter_id, lesson_id)
+                published_at = datetime.now(timezone.utc).isoformat()
+                if is_scene_recording:
+                    existing = overrides["lessons"].get(key)
+                    if not isinstance(existing, dict) or existing.get("mode") != "scenes" or existing.get("sceneCount") != scene_count:
+                        existing = {
+                            "chapterId": chapter_id,
+                            "lessonId": lesson_id,
+                            "mode": "scenes",
+                            "sceneCount": scene_count,
+                            "scenes": {},
+                        }
+                    existing["scenes"][str(scene_index)] = {
+                        "index": scene_index,
+                        "takeId": take_id,
+                        "source": source_variant,
+                        "audio": f"../{output_path.relative_to(ROOT).as_posix()}",
+                        "audioUrl": project_url(output_path),
+                        "duration": duration,
+                        "publishedAt": published_at,
+                    }
+                    existing["complete"] = all(str(index) in existing["scenes"] for index in range(scene_count))
+                    existing["publishedAt"] = published_at
+                    for field in ("audio", "audioUrl", "sceneStarts", "sceneDurations", "duration"):
+                        existing.pop(field, None)
+                    if existing["complete"]:
+                        existing.update(assemble_scene_audio(existing, output_directory, safe_lesson_id, timestamp, temp_dir))
+                        existing["source"] = "clean"
+                    published = existing
+                else:
+                    published = {
+                        "chapterId": chapter_id,
+                        "lessonId": lesson_id,
+                        "takeId": take_id,
+                        "source": source_variant,
+                        "audio": f"../{output_path.relative_to(ROOT).as_posix()}",
+                        "audioUrl": project_url(output_path),
+                        "duration": duration,
+                        "publishedAt": published_at,
+                    }
+                overrides["lessons"][key] = published
                 write_audio_overrides(overrides)
             self.send_json({"published": published})
         except subprocess.TimeoutExpired:

@@ -32,8 +32,8 @@
     <aside class="control-panel" aria-label="הגדרות ההקלטה">
       <div class="panel-heading">
         <span>הכנת הטייק</span>
-        <h1>הקליטו פעם אחת,<br>בדיוק לפי הסצנות</h1>
-        <p>השקופיות והטלפרומפטר יתקדמו יחד. ההקלטה נשארת במחשב שלכם.</p>
+        <h1>שקופית אחת,<br>טייק מדויק אחד</h1>
+        <p>בחרו שקופית, הקליטו אותה בקצב שלכם, והאורך בפועל יקבע את התזמון בקורס.</p>
       </div>
 
       <section class="control-section">
@@ -103,24 +103,15 @@
         </label>
       </section>
 
-      <fieldset class="control-section split-controls">
-        <legend class="control-label">קצב וסנכרון</legend>
-        <div>
-          <span class="mini-label">קצב דיבור</span>
-          <div class="segmented-control" id="pace-control">
-            <button type="button" data-pace="0.85">רגוע</button>
-            <button class="is-active" type="button" data-pace="1" aria-pressed="true">רגיל</button>
-            <button type="button" data-pace="1.15">מהיר</button>
-          </div>
+      <section class="control-section teleprompter-speed">
+        <div class="speed-heading">
+          <label class="control-label" for="teleprompter-speed">מהירות הטלפרומפטר</label>
+          <output id="teleprompter-speed-output" for="teleprompter-speed">125 מילים בדקה</output>
         </div>
-        <div>
-          <span class="mini-label">מעבר סצנות</span>
-          <div class="segmented-control" id="sync-control">
-            <button class="is-active" type="button" data-sync="auto" aria-pressed="true">אוטומטי</button>
-            <button type="button" data-sync="manual">ידני</button>
-          </div>
-        </div>
-      </fieldset>
+        <input id="teleprompter-speed" type="range" min="70" max="200" step="5" value="125">
+        <div class="speed-scale" aria-hidden="true"><span>איטי</span><span>מהיר</span></div>
+        <p id="scene-estimate">מחשב זמן קריאה לשקופית…</p>
+      </section>
 
       <div class="record-actions">
         <button class="record-button" id="record-button" type="button">
@@ -143,7 +134,7 @@
       <div class="preview-card">
         <div class="preview-toolbar">
           <div>
-            <span class="scene-eyebrow" id="scene-eyebrow">סצנה 1 מתוך 6</span>
+            <span class="scene-eyebrow" id="scene-eyebrow">שקופית 1 מתוך 6</span>
             <strong id="scene-title">טוען תצוגה…</strong>
           </div>
           <div class="preview-actions">
@@ -161,18 +152,18 @@
           <div class="countdown" id="countdown" hidden aria-live="assertive"><strong>3</strong><span>מתחילים בעוד רגע</span></div>
         </div>
 
-        <nav class="scene-track" id="scene-track" aria-label="סצנות בשיעור"></nav>
+        <nav class="scene-track" id="scene-track" aria-label="שקופיות בשיעור"></nav>
       </div>
 
       <section class="teleprompter-card" aria-labelledby="prompt-heading">
         <div class="prompt-topline">
           <div>
             <span>טלפרומפטר</span>
-            <h2 id="prompt-heading">הטקסט לסצנה הנוכחית</h2>
+            <h2 id="prompt-heading">הטקסט לשקופית הנוכחית</h2>
           </div>
           <div class="prompt-shortcuts" aria-label="קיצורי מקלדת">
             <kbd>Space</kbd><span>השהיה</span>
-            <kbd>← →</kbd><span>סצנה</span>
+            <kbd>← →</kbd><span>שקופית</span>
           </div>
         </div>
 
@@ -195,7 +186,7 @@
         <video id="result-video" controls playsinline hidden></video>
         <div class="result-actions">
           <a class="download-button" id="download-take" href="#" download>הורדת ההקלטה</a>
-          <button class="secondary-action" id="download-timing" type="button">הורדת זמני הסצנות</button>
+          <button class="secondary-action" id="download-timing" type="button">הורדת נתוני השקופית</button>
         </div>
 
         <div class="advanced-cleaner" id="advanced-cleaner">
@@ -219,7 +210,10 @@
           <div class="clean-result-heading"><span>גרסה נקייה</span><strong>מוכן להשוואת A/B</strong></div>
           <audio id="clean-audio" controls hidden></audio>
           <video id="clean-video" controls playsinline hidden></video>
-          <a class="download-button" id="download-clean" href="#" download>הורדת הגרסה הנקייה</a>
+          <div class="clean-result-actions">
+            <a class="download-button" id="download-clean" href="#" download>הורדת הגרסה הנקייה</a>
+            <button class="publish-clean-button" id="publish-clean" type="button" disabled>שימוש בגרסה הנקייה בשקופית</button>
+          </div>
         </div>
       </section>
 

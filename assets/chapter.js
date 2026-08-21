@@ -327,7 +327,8 @@
     elements.lessonType.textContent = lesson.type;
     elements.lessonTitle.textContent = lesson.title;
     elements.lessonSummary.textContent = lesson.summary;
-    elements.transcript.textContent = lesson.transcript;
+    const sceneTranscript = lesson.scenes.map((scene) => scene.narration).filter(Boolean).join(' ');
+    elements.transcript.textContent = sceneTranscript || lesson.transcript;
     elements.keyPoints.innerHTML = lesson.keyPoints.map((point) => `
       <div class="key-point">
         <span aria-hidden="true"><svg viewBox="0 0 20 20"><path d="m4.5 10 3.5 3.5 7.5-8"/></svg></span>
@@ -658,6 +659,11 @@
           content.lessons.forEach((lesson) => {
             const published = overrides.lessons?.[`${content.id}::${lesson.id}`];
             if (!published?.audio) return;
+            if (Array.isArray(published.sceneStarts) && published.sceneStarts.length === lesson.scenes.length) {
+              lesson.scenes.forEach((scene, index) => {
+                scene.start = Number(published.sceneStarts[index]) || 0;
+              });
+            }
             lesson.audio = new URL(published.audio, overridesResponse.url).href;
             lesson.studioAudio = published;
           });

@@ -633,6 +633,50 @@ svg {
   gap: 15px;
 }
 
+.teleprompter-speed {
+  display: grid;
+  gap: 9px;
+}
+
+.speed-heading,
+.speed-scale {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.speed-heading output {
+  color: var(--blue-strong);
+  font-size: 0.65rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.teleprompter-speed input[type="range"] {
+  width: 100%;
+  min-height: 40px;
+  margin: 0;
+  accent-color: var(--blue);
+  cursor: pointer;
+}
+
+.speed-scale {
+  margin-top: -9px;
+  color: #8a97a8;
+  font-size: 0.55rem;
+}
+
+.teleprompter-speed p {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  color: var(--ink-soft);
+  background: var(--surface-soft);
+  font-size: 0.6rem;
+  line-height: 1.5;
+}
+
 .segmented-control {
   display: flex;
   gap: 4px;
@@ -983,6 +1027,25 @@ svg {
   box-shadow: 0 0 12px rgba(45, 105, 240, 0.4);
 }
 
+.scene-track button.has-clean-recording i {
+  background-image: linear-gradient(90deg, var(--mint-strong), var(--mint));
+}
+
+.scene-track button.is-published i {
+  background: var(--mint-strong);
+  box-shadow: 0 0 0 3px rgba(7, 150, 97, 0.14);
+}
+
+.scene-track button.is-active.has-clean-recording i,
+.scene-track button.is-active.is-published i {
+  box-shadow: 0 0 0 3px rgba(45, 105, 240, 0.2), 0 0 12px rgba(107, 229, 180, 0.35);
+}
+
+.scene-track button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
 .teleprompter-card {
   overflow: hidden;
   color: #f6f9fd;
@@ -1286,8 +1349,44 @@ kbd {
   font-size: 0.72rem;
 }
 
-.clean-result .download-button {
+.clean-result-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
   margin-top: 12px;
+}
+
+.clean-result-actions .download-button,
+.publish-clean-button {
+  min-height: 46px;
+}
+
+.publish-clean-button {
+  padding: 9px 16px;
+  border: 0;
+  border-radius: 14px;
+  color: #fff;
+  background: var(--mint-strong);
+  box-shadow: 0 10px 20px -13px rgba(7, 150, 97, 0.9);
+  font-size: 0.72rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition-property: background-color, box-shadow, scale, opacity;
+  transition-duration: 150ms;
+  transition-timing-function: ease-out;
+}
+
+.publish-clean-button:not(:disabled):hover {
+  background: #067a50;
+}
+
+.publish-clean-button:not(:disabled):active {
+  scale: 0.96;
+}
+
+.publish-clean-button:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
 }
 
 .take-library {
@@ -1466,6 +1565,12 @@ kbd {
   color: var(--mint-strong);
   background: #e8f8f1;
   box-shadow: 0 0 0 1px rgba(7, 150, 97, 0.09);
+}
+
+.library-badges i.is-scene {
+  color: var(--blue-strong);
+  background: #edf3ff;
+  box-shadow: 0 0 0 1px rgba(45, 105, 240, 0.1);
 }
 
 .library-badges i.is-published {
