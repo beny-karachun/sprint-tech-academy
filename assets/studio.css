@@ -1426,6 +1426,57 @@ kbd {
   font-size: 0.94rem;
 }
 
+.library-heading-actions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.library-view-control {
+  display: flex;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 13px;
+  background: var(--surface-soft);
+}
+
+.library-view-control button {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 10px;
+  color: var(--ink-soft);
+  background: transparent;
+  font-size: 0.61rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition-property: color, background-color, box-shadow, scale;
+  transition-duration: 150ms;
+}
+
+.library-view-control button:active {
+  scale: 0.96;
+}
+
+.library-view-control button.is-active {
+  color: var(--blue-strong);
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(18, 33, 57, 0.12);
+}
+
+.library-view-control svg {
+  width: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .library-mark {
   display: grid;
   width: 42px;
@@ -1494,6 +1545,148 @@ kbd {
   display: grid;
   gap: 8px;
   margin-top: 16px;
+}
+
+.library-list.is-folder-view {
+  gap: 12px;
+}
+
+.library-folder {
+  overflow: clip;
+  border-radius: 20px;
+  background: #f3f6fa;
+  box-shadow:
+    0 0 0 1px rgba(18, 33, 57, 0.055),
+    0 5px 14px -12px rgba(18, 33, 57, 0.22);
+}
+
+.library-folder summary {
+  display: grid;
+  min-height: 58px;
+  grid-template-columns: 40px minmax(0, 1fr) 40px;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  color: var(--ink);
+  cursor: pointer;
+  list-style: none;
+  transition-property: color, background-color;
+  transition-duration: 150ms;
+}
+
+.library-folder summary::-webkit-details-marker {
+  display: none;
+}
+
+.library-folder summary:hover {
+  color: var(--blue-strong);
+  background: rgba(255, 255, 255, 0.52);
+}
+
+.library-folder summary:active .library-folder-icon {
+  scale: 0.96;
+}
+
+.library-folder-icon {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border-radius: 12px;
+  color: var(--blue-strong);
+  background: #fff;
+  box-shadow: 0 2px 6px -4px rgba(18, 33, 57, 0.3);
+  transition-property: scale;
+  transition-duration: 150ms;
+}
+
+.library-folder-icon.is-lesson {
+  color: var(--mint-strong);
+  background: #eaf8f2;
+}
+
+.library-folder-icon svg {
+  width: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.library-folder-copy {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.library-folder-copy strong {
+  overflow: hidden;
+  font-size: 0.72rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.library-folder-copy small {
+  margin-top: 3px;
+  color: var(--ink-soft);
+  font-size: 0.57rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.library-folder-chevron {
+  width: 18px;
+  justify-self: center;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition-property: rotate;
+  transition-duration: 180ms;
+}
+
+.library-folder[open] > summary > .library-folder-chevron {
+  rotate: 180deg;
+}
+
+.library-folder-content {
+  display: grid;
+  gap: 7px;
+}
+
+.library-chapter-content {
+  padding: 0 8px 8px;
+}
+
+.library-lesson-folder {
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 0 0 1px rgba(18, 33, 57, 0.05);
+}
+
+.library-lesson-folder > summary {
+  min-height: 52px;
+  grid-template-columns: 40px minmax(0, 1fr) 40px;
+  padding: 6px 8px;
+}
+
+.library-lesson-content {
+  padding: 0 6px 6px;
+}
+
+.library-folder-empty {
+  min-height: 48px;
+  padding: 14px;
+  border-radius: 10px;
+  color: var(--ink-soft);
+  background: #f7f9fc;
+  font-size: 0.61rem;
+  text-align: center;
+}
+
+.library-lesson-content .library-item {
+  border-radius: 10px;
 }
 
 .library-item {
@@ -1781,6 +1974,16 @@ kbd {
 
   .library-heading {
     flex-direction: column;
+  }
+
+  .library-heading-actions {
+    width: 100%;
+    align-items: flex-start;
+    justify-content: space-between;
+  }
+
+  .library-view-control {
+    flex: 0 0 auto;
   }
 
   .library-summary {

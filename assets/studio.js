@@ -43,6 +43,7 @@
     cleanVideo: document.querySelector('#clean-video'),
     downloadClean: document.querySelector('#download-clean'),
     publishClean: document.querySelector('#publish-clean'),
+    libraryViewControl: document.querySelector('#library-view-control'),
     libraryCount: document.querySelector('#library-count'),
     libraryStorage: document.querySelector('#library-storage'),
     libraryEmpty: document.querySelector('#library-empty'),
@@ -88,10 +89,14 @@
     denoiseStrength: 'balanced',
     courseAudioAvailable: false,
     takeLibrary: [],
+    libraryView: 'folders',
+    openLibraryFolders: {},
     toastTimer: 0
   };
 
   const studioSelectionKey = 'sprint-studio-selection';
+  const libraryViewKey = 'sprint-studio-library-view';
+  const libraryFolderStateKey = 'sprint-studio-library-folders';
   const recordingDatabase = {
     name: 'sprint-studio-recordings',
     version: 1,
@@ -247,6 +252,176 @@
     return chapter?.lessons?.find((lesson) => lesson.id === lessonId) || null;
   }
 
+  function readLibraryPreferences() {
+    try {
+      const savedView = localStorage.getItem(libraryViewKey);
+      if (['folders', 'flat'].includes(savedView)) state.libraryView = savedView;
+      const savedFolders = JSON.parse(localStorage.getItem(libraryFolderStateKey) || '{}');
+      if (savedFolders && typeof savedFolders === 'object') state.openLibraryFolders = savedFolders;
+    } catch {
+      state.libraryView = 'folders';
+      state.openLibraryFolders = {};
+    }
+  }
+
+  function saveLibraryFolderState() {
+    try {
+      localStorage.setItem(libraryFolderStateKey, JSON.stringify(state.openLibraryFolders));
+    } catch {
+      // Folder navigation still works when localStorage is unavailable.
+    }
+  }
+
+  function setLibraryView(view, persist = true) {
+    state.libraryView = view === 'flat' ? 'flat' : 'folders';
+    elements.libraryViewControl.querySelectorAll('button[data-library-view]').forEach((button) => {
+      const active = button.dataset.libraryView === state.libraryView;
+      button.classList.toggle('is-active', active);
+      button.setAttribute('aria-pressed', String(active));
+    });
+    if (persist) {
+      try {
+        localStorage.setItem(libraryViewKey, state.libraryView);
+      } catch {
+        // The selected view remains active for the current session.
+      }
+    }
+    renderTakeLibrary(state.takeLibrary);
+  }
+
+  function recordLocation(record) {
+    const directChapter = state.catalog.find((chapter) => chapter.id === record.chapterId);
+    const inferredChapter = directChapter || state.catalog.find((chapter) =>
+      chapter.lessons?.some((lesson) => lesson.id === record.lessonId)
+    );
+    const chapterId = inferredChapter?.id || record.chapterId || 'unassigned';
+    const lesson = inferredChapter?.lessons?.find((item) => item.id === record.lessonId);
+    return {
+      chapterId,
+      chapterTitle: inferredChapter?.title || record.chapterTitle || 'ללא פרק משויך',
+      chapterOrder: inferredChapter ? state.catalog.indexOf(inferredChapter) : Number.MAX_SAFE_INTEGER,
+      lessonId: record.lessonId || 'unassigned',
+      lessonTitle: lesson?.title || record.lessonTitle || record.lessonId || 'ללא שיעור משויך',
+      lessonOrder: lesson ? inferredChapter.lessons.indexOf(lesson) : Number.MAX_SAFE_INTEGER
+    };
+  }
+
+  function folderRecordingLabel(records) {
+    const slideCount = new Set(records.filter((record) => Number.isInteger(record.sceneIndex)).map((record) => record.sceneIndex)).size;
+    const takes = recordingCountLabel(records.length);
+    return slideCount ? `${slideCount} שקופיות · ${takes}` : takes;
+  }
+
+  function createFolderIcon(kind) {
+    const icon = document.createElement('span');
+    icon.className = `library-folder-icon is-${kind}`;
+    icon.setAttribute('aria-hidden', 'true');
+    icon.innerHTML = kind === 'chapter'
+      ? '<svg viewBox="0 0 24 24"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H10l2 2h7.5A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5v-11Z"/></svg>'
+      : '<svg viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5V4Z"/><path d="M9 10h6M9 14h6"/></svg>';
+    return icon;
+  }
+
+  function createLibraryFolder(kind, key, title, meta, openByDefault, children) {
+    const details = document.createElement('details');
+    details.className = `library-folder library-${kind}-folder`;
+    details.dataset.folderKey = key;
+    const savedOpen = state.openLibraryFolders[key];
+    details.open = typeof savedOpen === 'boolean' ? savedOpen : openByDefault;
+
+    const summary = document.createElement('summary');
+    const copy = document.createElement('span');
+    copy.className = 'library-folder-copy';
+    const heading = document.createElement('strong');
+    heading.textContent = title;
+    const description = document.createElement('small');
+    description.textContent = meta;
+    copy.append(heading, description);
+    const chevron = document.createElement('svg');
+    chevron.classList.add('library-folder-chevron');
+    chevron.setAttribute('viewBox', '0 0 20 20');
+    chevron.setAttribute('aria-hidden', 'true');
+    chevron.innerHTML = '<path d="m6 8 4 4 4-4"/>';
+    summary.append(createFolderIcon(kind), copy, chevron);
+
+    const content = document.createElement('div');
+    content.className = `library-folder-content library-${kind}-content`;
+    content.replaceChildren(...children);
+    details.append(summary, content);
+    details.addEventListener('toggle', () => {
+      state.openLibraryFolders[key] = details.open;
+      saveLibraryFolderState();
+    });
+    return details;
+  }
+
+  function buildFolderLibrary(records) {
+    const chapterGroups = new Map();
+    records.forEach((record) => {
+      const location = recordLocation(record);
+      if (!chapterGroups.has(location.chapterId)) {
+        chapterGroups.set(location.chapterId, { ...location, lessons: new Map(), records: [] });
+      }
+      const chapterGroup = chapterGroups.get(location.chapterId);
+      chapterGroup.records.push(record);
+      if (!chapterGroup.lessons.has(location.lessonId)) {
+        chapterGroup.lessons.set(location.lessonId, { ...location, records: [] });
+      }
+      chapterGroup.lessons.get(location.lessonId).records.push(record);
+    });
+
+    chapterGroups.forEach((chapterGroup) => {
+      const chapter = state.catalog.find((item) => item.id === chapterGroup.chapterId);
+      chapter?.lessons?.forEach((lesson, lessonOrder) => {
+        if (chapterGroup.lessons.has(lesson.id)) return;
+        chapterGroup.lessons.set(lesson.id, {
+          chapterId: chapter.id,
+          chapterTitle: chapter.title,
+          chapterOrder: state.catalog.indexOf(chapter),
+          lessonId: lesson.id,
+          lessonTitle: lesson.title,
+          lessonOrder,
+          records: []
+        });
+      });
+    });
+
+    return [...chapterGroups.values()]
+      .sort((a, b) => a.chapterOrder - b.chapterOrder || a.chapterTitle.localeCompare(b.chapterTitle, 'he'))
+      .map((chapterGroup, chapterIndex) => {
+        const lessonFolders = [...chapterGroup.lessons.values()]
+          .sort((a, b) => a.lessonOrder - b.lessonOrder || a.lessonTitle.localeCompare(b.lessonTitle, 'he'))
+          .map((lessonGroup, lessonIndex) => {
+            const key = `lesson:${chapterGroup.chapterId}:${lessonGroup.lessonId}`;
+            const selected = currentChapter()?.id === chapterGroup.chapterId && currentLesson()?.id === lessonGroup.lessonId;
+            const orderedRecords = [...lessonGroup.records].sort((a, b) => {
+              const aScene = Number.isInteger(a.sceneIndex) ? a.sceneIndex : Number.MAX_SAFE_INTEGER;
+              const bScene = Number.isInteger(b.sceneIndex) ? b.sceneIndex : Number.MAX_SAFE_INTEGER;
+              return aScene - bScene || String(b.createdAt).localeCompare(String(a.createdAt));
+            });
+            const items = orderedRecords.map((record) => buildLibraryItem(record, true));
+            if (!items.length) {
+              const empty = document.createElement('div');
+              empty.className = 'library-folder-empty';
+              empty.textContent = 'אין עדיין הקלטות בשיעור הזה';
+              items.push(empty);
+            }
+            return createLibraryFolder('lesson', key, lessonGroup.lessonTitle, folderRecordingLabel(lessonGroup.records), selected || (chapterIndex === 0 && lessonIndex === 0), items);
+          });
+        const key = `chapter:${chapterGroup.chapterId}`;
+        const selected = currentChapter()?.id === chapterGroup.chapterId;
+        return createLibraryFolder('chapter', key, chapterGroup.chapterTitle, folderRecordingLabel(chapterGroup.records), selected || chapterIndex === 0, lessonFolders);
+      });
+  }
+
+  function renderTakeLibrary(records) {
+    elements.libraryList.classList.toggle('is-folder-view', state.libraryView === 'folders');
+    const children = state.libraryView === 'folders'
+      ? buildFolderLibrary(records)
+      : records.map((record) => buildLibraryItem(record));
+    elements.libraryList.replaceChildren(...children);
+  }
+
   function updateCourseAudioStatus() {
     const chapter = currentChapter();
     const lesson = currentLesson();
@@ -278,7 +453,7 @@
     }
   }
 
-  function buildLibraryItem(record) {
+  function buildLibraryItem(record, insideLessonFolder = false) {
     const item = document.createElement('article');
     item.className = 'library-item';
     item.dataset.takeId = record.id;
@@ -289,7 +464,9 @@
     const title = document.createElement('strong');
     const sceneNumber = Number.isInteger(record.sceneIndex) ? record.sceneIndex + 1 : null;
     title.textContent = sceneNumber
-      ? `${record.lessonTitle || record.lessonId} · שקופית ${sceneNumber}: ${record.sceneTitle || ''}`
+      ? insideLessonFolder
+        ? `שקופית ${sceneNumber}: ${record.sceneTitle || 'ללא כותרת'}`
+        : `${record.lessonTitle || record.lessonId} · שקופית ${sceneNumber}: ${record.sceneTitle || ''}`
       : record.lessonTitle || record.lessonId || 'טייק שמור';
     const meta = document.createElement('span');
     const mode = record.captureMode === 'audio' ? 'קול' : 'וידאו';
@@ -367,7 +544,7 @@
       elements.libraryCount.textContent = recordingCountLabel(records.length);
       elements.libraryEmpty.hidden = records.length > 0;
       elements.libraryList.hidden = records.length === 0;
-      elements.libraryList.replaceChildren(...records.map(buildLibraryItem));
+      renderTakeLibrary(records);
       renderSceneRecordingStatus();
       await updateStorageSummary();
     } catch (error) {
@@ -1506,6 +1683,11 @@
       elements.resetCourseAudio.disabled = false;
     }
   });
+  elements.libraryViewControl.addEventListener('click', (event) => {
+    const button = event.target.closest('button[data-library-view]');
+    if (!button || button.dataset.libraryView === state.libraryView) return;
+    setLibraryView(button.dataset.libraryView);
+  });
   elements.libraryList.addEventListener('click', async (event) => {
     const button = event.target.closest('button[data-action][data-id]');
     if (!button) return;
@@ -1542,6 +1724,8 @@
   });
 
   window.addEventListener('beforeunload', stopStreams);
+  readLibraryPreferences();
+  setLibraryView(state.libraryView, false);
   loadContent();
   refreshTakeLibrary();
 })();

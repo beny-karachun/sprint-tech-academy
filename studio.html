@@ -225,9 +225,21 @@
             </span>
             <div><span>ספרייה מקומית</span><h2 id="take-library-title">ההקלטות שלי</h2></div>
           </div>
-          <div class="library-summary" aria-live="polite">
-            <strong id="library-count">0 הקלטות</strong>
-            <small id="library-storage">בודק אחסון מקומי…</small>
+          <div class="library-heading-actions">
+            <div class="library-view-control" id="library-view-control" aria-label="תצוגת הספרייה">
+              <button class="is-active" type="button" data-library-view="folders" aria-pressed="true">
+                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2.5 5.5A1.5 1.5 0 0 1 4 4h4l1.5 2H16A1.5 1.5 0 0 1 17.5 7.5v7A1.5 1.5 0 0 1 16 16H4a1.5 1.5 0 0 1-1.5-1.5v-9Z"/></svg>
+                תיקיות
+              </button>
+              <button type="button" data-library-view="flat" aria-pressed="false">
+                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 5h11M6 10h11M6 15h11"/><circle cx="3" cy="5" r=".8"/><circle cx="3" cy="10" r=".8"/><circle cx="3" cy="15" r=".8"/></svg>
+                הכול
+              </button>
+            </div>
+            <div class="library-summary" aria-live="polite">
+              <strong id="library-count">0 הקלטות</strong>
+              <small id="library-storage">בודק אחסון מקומי…</small>
+            </div>
           </div>
         </div>
         <div class="library-empty" id="library-empty">

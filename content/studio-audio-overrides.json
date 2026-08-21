@@ -1,14 +1,4 @@
 {
   "version": 1,
-  "lessons": {
-    "chapter-02::02-01": {
-      "chapterId": "chapter-02",
-      "lessonId": "02-01",
-      "takeId": "6de12df8-7392-411b-b59c-9b1faee3bc08",
-      "source": "clean",
-      "audio": "../audio/studio/chapter-02/02-01-20260821T110613464684Z-6de12df8-739.mp3",
-      "audioUrl": "/audio/studio/chapter-02/02-01-20260821T110613464684Z-6de12df8-739.mp3",
-      "publishedAt": "2026-08-21T11:06:14.214004+00:00"
-    }
-  }
+  "lessons": {}
 }
