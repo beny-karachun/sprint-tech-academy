@@ -111,40 +111,29 @@ svg {
 .studio-brand {
   display: flex;
   align-items: center;
-  gap: 11px;
 }
 
-.brand-mark {
-  display: grid;
-  width: 42px;
-  height: 42px;
-  place-items: center;
-  border-radius: 13px;
-  color: var(--navy);
-  background: var(--mint);
-  box-shadow: 0 10px 22px -12px rgba(7, 150, 97, 0.65);
+.studio-brand-logo-frame {
+  position: relative;
+  display: block;
+  width: 210px;
+  height: 46px;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.1),
+    0 10px 24px -18px rgba(18, 33, 57, 0.5);
 }
 
-.brand-mark svg {
-  width: 23px;
-  fill: currentColor;
-}
-
-.studio-brand > span:last-child {
-  display: flex;
-  flex-direction: column;
-}
-
-.studio-brand strong {
-  font-size: 0.96rem;
-}
-
-.studio-brand small {
-  margin-top: 3px;
-  color: #8390a2;
-  font-size: 0.56rem;
-  font-weight: 750;
-  letter-spacing: 0.12em;
+.studio-brand-logo {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  display: block;
+  width: 100%;
+  height: auto;
+  transform: translateY(-50%);
 }
 
 .header-status {
@@ -1954,8 +1943,9 @@ kbd {
     display: none;
   }
 
-  .studio-brand small {
-    display: none;
+  .studio-brand-logo-frame {
+    width: 160px;
+    height: 38px;
   }
 
   .back-link {

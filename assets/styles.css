@@ -152,45 +152,32 @@ svg {
   display: flex;
   min-height: 82px;
   align-items: center;
-  gap: 11px;
-  padding: 18px 24px;
+  justify-content: center;
+  padding: 12px 18px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
-.brand-mark {
-  display: grid;
-  width: 39px;
-  height: 39px;
-  flex: 0 0 39px;
-  place-items: center;
-  color: var(--navy);
-  background: var(--mint);
+.brand-logo-frame {
+  position: relative;
+  display: block;
+  width: min(100%, 270px);
+  height: 56px;
+  overflow: hidden;
+  background: #fff;
   border-radius: 12px;
-  box-shadow: 0 9px 20px -9px rgba(107, 229, 180, 0.48);
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.1),
+    0 12px 26px -16px rgba(0, 0, 0, 0.72);
 }
 
-.brand-mark svg {
-  width: 22px;
-  fill: currentColor;
-}
-
-.brand-copy {
-  display: flex;
-  flex-direction: column;
-  direction: ltr;
-  line-height: 1;
-}
-
-.brand-copy strong {
-  font-size: 1rem;
-  letter-spacing: 0.1em;
-}
-
-.brand-copy small {
-  margin-top: 5px;
-  color: rgba(255, 255, 255, 0.57);
-  font-size: 0.61rem;
-  letter-spacing: 0.14em;
+.brand-logo {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  display: block;
+  width: 100%;
+  height: auto;
+  transform: translateY(-50%);
 }
 
 .icon-button {

@@ -171,6 +171,13 @@
     return scene.caption ? `<p class="live-scene-caption">${scene.caption}</p>` : '';
   }
 
+  function slideBrandMarkup() {
+    return `
+      <div class="slide-brand">
+        <img src="../assets/images/logo.png?v=20260821-6" alt="SPRINT Tech Academy — Skills That Work" decoding="async">
+      </div>`;
+  }
+
   function sceneMarkup(scene) {
     if (scene.type === 'title') {
       return `
@@ -331,7 +338,7 @@
     if (!force && safeIndex === currentScene) return;
     currentScene = safeIndex;
     const scene = scenes[currentScene];
-    elements.lessonVisual.innerHTML = sceneMarkup(scene);
+    elements.lessonVisual.innerHTML = `${sceneMarkup(scene)}${slideBrandMarkup()}`;
     elements.lessonVisual.dataset.sceneType = scene.type;
     elements.sceneCount.textContent = `סצנה ${currentScene + 1} מתוך ${scenes.length}`;
     elements.sceneNavigation.querySelectorAll('button').forEach((button, buttonIndex) => {
