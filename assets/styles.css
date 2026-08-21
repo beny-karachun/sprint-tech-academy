@@ -638,31 +638,6 @@ svg {
   display: none;
 }
 
-.focus-icon {
-  grid-area: 1 / 1;
-  transition-property: opacity, scale, filter;
-  transition-duration: 300ms;
-  transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
-}
-
-.focus-icon-exit {
-  opacity: 0;
-  scale: 0.25;
-  filter: blur(4px);
-}
-
-#focus-toggle[aria-pressed="true"] .focus-icon-enter {
-  opacity: 0;
-  scale: 0.25;
-  filter: blur(4px);
-}
-
-#focus-toggle[aria-pressed="true"] .focus-icon-exit {
-  opacity: 1;
-  scale: 1;
-  filter: blur(0);
-}
-
 .frame-wrap {
   height: calc(100vh - 72px);
   min-height: 0;
@@ -678,22 +653,6 @@ svg {
 
 .sidebar-scrim {
   display: none;
-}
-
-.app-shell[data-focus-mode="true"] {
-  grid-template-columns: 0 minmax(0, 1fr);
-}
-
-.app-shell[data-focus-mode="true"] .course-sidebar {
-  visibility: hidden;
-  transform: translateX(24px);
-  opacity: 0;
-}
-
-.app-shell[data-focus-mode="true"] .sidebar-toggle {
-  visibility: hidden;
-  opacity: 0;
-  pointer-events: none;
 }
 
 .course-sidebar {
@@ -770,9 +729,6 @@ svg {
     display: none;
   }
 
-  .app-shell[data-focus-mode="true"] {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 
 @media (max-width: 560px) {

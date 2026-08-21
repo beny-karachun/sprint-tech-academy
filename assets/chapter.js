@@ -493,11 +493,14 @@
           <legend class="sr-only">${item.question}</legend>
           ${item.answers.map((answer, answerIndex) => `
             <label class="answer-option">
-              <input type="radio" name="question-${questionIndex}" value="${answerIndex}">
+              <input type="radio" name="question-${questionIndex}" value="${answerIndex}" aria-describedby="quiz-feedback-${questionIndex}">
               <span>${answer}</span>
             </label>`).join('')}
         </fieldset>
-        <p class="answer-explanation">${item.explanation}</p>
+        <div class="answer-feedback" id="quiz-feedback-${questionIndex}" role="status" aria-live="polite" hidden>
+          <strong class="answer-feedback-title"></strong>
+          <p class="answer-explanation">${item.explanation}</p>
+        </div>
       </section>`).join('');
 
     if (progress.quizScore !== null) {
@@ -505,6 +508,37 @@
       elements.quizScore.querySelector('strong').textContent = `${progress.quizScore}%`;
     }
     elements.goToSummary.hidden = progress.quizScore === null;
+  }
+
+  function revealQuizAnswer(card, questionIndex, selectedAnswer) {
+    const correctAnswer = content.quiz[questionIndex].correct;
+    const isCorrect = selectedAnswer === correctAnswer;
+    card.dataset.answered = 'true';
+    card.dataset.selectedAnswer = String(selectedAnswer);
+    card.classList.add('is-graded');
+    card.classList.toggle('is-correct-response', isCorrect);
+    card.classList.toggle('is-wrong-response', !isCorrect);
+    card.querySelectorAll('.answer-option').forEach((option, answerIndex) => {
+      option.classList.toggle('is-correct', answerIndex === correctAnswer);
+      option.classList.toggle('is-wrong', answerIndex === selectedAnswer && !isCorrect);
+    });
+    card.querySelectorAll('input').forEach((input) => { input.disabled = true; });
+    const feedback = card.querySelector('.answer-feedback');
+    feedback.querySelector('.answer-feedback-title').textContent = isCorrect
+      ? 'נכון!'
+      : 'לא בדיוק — התשובה הנכונה מסומנת בירוק.';
+    feedback.hidden = false;
+  }
+
+  function handleQuizSelection(event) {
+    const input = event.target.closest('input[type="radio"]');
+    if (!input) return;
+    const card = input.closest('.question-card');
+    if (!card || card.dataset.answered === 'true') return;
+    const questionIndex = Number(card.dataset.question);
+    revealQuizAnswer(card, questionIndex, Number(input.value));
+    const answeredCount = elements.quizForm.querySelectorAll('.question-card[data-answered="true"]').length;
+    if (answeredCount === content.quiz.length) showToast('עניתם על כל השאלות — אפשר להציג את הציון');
   }
 
   function renderSummary() {
@@ -539,12 +573,7 @@
       const selected = Number(selections[index].value);
       const correct = content.quiz[index].correct;
       if (selected === correct) correctCount += 1;
-      card.classList.add('is-graded');
-      card.querySelectorAll('.answer-option').forEach((option, answerIndex) => {
-        option.classList.toggle('is-correct', answerIndex === correct);
-        option.classList.toggle('is-wrong', answerIndex === selected && selected !== correct);
-      });
-      card.querySelectorAll('input').forEach((input) => { input.disabled = true; });
+      revealQuizAnswer(card, index, selected);
     });
 
     progress.quizScore = Math.round((correctCount / content.quiz.length) * 100);
@@ -963,6 +992,7 @@
   });
   document.querySelector('[data-go-lesson]').addEventListener('click', (event) => switchPanel('lesson', Number(event.currentTarget.dataset.goLesson)));
   elements.quizForm.addEventListener('submit', gradeQuiz);
+  elements.quizForm.addEventListener('change', handleQuizSelection);
   elements.quizReset.addEventListener('click', resetQuiz);
 
   window.addEventListener('message', (event) => {

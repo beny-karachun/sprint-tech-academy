@@ -4,7 +4,6 @@
   const menuButton = document.querySelector('[data-sidebar-open]');
   const closeButtons = document.querySelectorAll('[data-sidebar-close]');
   const sidebarToggle = document.querySelector('#sidebar-toggle');
-  const focusButton = document.querySelector('#focus-toggle');
   const resetButton = document.querySelector('#reset-progress');
   const progressBar = document.querySelector('#course-progress-bar');
   const progressLabel = document.querySelector('#course-progress-label');
@@ -63,12 +62,6 @@
 
   sidebarToggle.addEventListener('click', () => {
     setSidebarCollapsed(root.dataset.sidebarCollapsed !== 'true');
-  });
-
-  focusButton.addEventListener('click', () => {
-    const enabled = root.dataset.focusMode !== 'true';
-    root.dataset.focusMode = String(enabled);
-    focusButton.setAttribute('aria-pressed', String(enabled));
   });
 
   resetButton.addEventListener('click', () => {
