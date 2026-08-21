@@ -1,7 +1,12 @@
 (() => {
   const elements = {
+    chapterSelect: document.querySelector('#chapter-select'),
     lessonSelect: document.querySelector('#lesson-select'),
     lessonMeta: document.querySelector('#lesson-meta'),
+    courseAudioState: document.querySelector('#course-audio-state'),
+    courseAudioTitle: document.querySelector('#course-audio-title'),
+    courseAudioMeta: document.querySelector('#course-audio-meta'),
+    resetCourseAudio: document.querySelector('#reset-course-audio'),
     paceControl: document.querySelector('#pace-control'),
     syncControl: document.querySelector('#sync-control'),
     recordButton: document.querySelector('#record-button'),
@@ -23,6 +28,7 @@
     countdown: document.querySelector('#countdown'),
     openPreview: document.querySelector('#open-preview'),
     takeResult: document.querySelector('#take-result'),
+    takeResultTitle: document.querySelector('#take-result-title'),
     resultAudio: document.querySelector('#result-audio'),
     resultVideo: document.querySelector('#result-video'),
     resultMeta: document.querySelector('#take-result-meta'),
@@ -35,10 +41,16 @@
     cleanAudio: document.querySelector('#clean-audio'),
     cleanVideo: document.querySelector('#clean-video'),
     downloadClean: document.querySelector('#download-clean'),
+    libraryCount: document.querySelector('#library-count'),
+    libraryStorage: document.querySelector('#library-storage'),
+    libraryEmpty: document.querySelector('#library-empty'),
+    libraryList: document.querySelector('#library-list'),
     toast: document.querySelector('#studio-toast')
   };
 
   const state = {
+    catalog: [],
+    chapterIndex: 0,
     content: null,
     lessonIndex: 0,
     sceneIndex: 0,
@@ -60,6 +72,9 @@
     resultUrl: '',
     takeFilename: '',
     takeBlob: null,
+    currentTakeId: '',
+    currentTakeLessonId: '',
+    takeCreatedAt: '',
     cleanedUrl: '',
     cleanedFilename: '',
     mimeType: '',
@@ -68,13 +83,51 @@
     noiseApplied: null,
     denoiseAvailable: false,
     denoiseStrength: 'balanced',
+    courseAudioAvailable: false,
     toastTimer: 0
   };
 
-  const chapterPreviewUrl = 'chapters/02-shell-basics.html?studio=1';
+  const studioSelectionKey = 'sprint-studio-selection';
+  const recordingDatabase = {
+    name: 'sprint-studio-recordings',
+    version: 1,
+    store: 'takes'
+  };
+  let recordingDatabasePromise = null;
 
   function currentLesson() {
     return state.content?.lessons[state.lessonIndex];
+  }
+
+  function currentChapter() {
+    return state.catalog[state.chapterIndex] || null;
+  }
+
+  function currentPreviewUrl() {
+    const previewUrl = currentChapter()?.previewUrl;
+    if (!previewUrl) return '';
+    const url = new URL(previewUrl, window.location.href);
+    url.searchParams.set('studio', '1');
+    return url.href;
+  }
+
+  function readStudioSelection() {
+    try {
+      return JSON.parse(localStorage.getItem(studioSelectionKey)) || {};
+    } catch {
+      return {};
+    }
+  }
+
+  function saveStudioSelection() {
+    const chapter = currentChapter();
+    const lesson = currentLesson();
+    if (!chapter || !lesson) return;
+    try {
+      localStorage.setItem(studioSelectionKey, JSON.stringify({ chapterId: chapter.id, lessonId: lesson.id }));
+    } catch {
+      // The studio still works when browser preferences block localStorage.
+    }
   }
 
   function formatTime(seconds, tenths = false) {
@@ -92,6 +145,220 @@
     state.toastTimer = window.setTimeout(() => elements.toast.classList.remove('is-visible'), 2600);
   }
 
+  function openRecordingDatabase() {
+    if (!('indexedDB' in window)) return Promise.reject(new Error('הדפדפן אינו תומך באחסון הקלטות מקומי'));
+    if (recordingDatabasePromise) return recordingDatabasePromise;
+
+    recordingDatabasePromise = new Promise((resolve, reject) => {
+      const request = window.indexedDB.open(recordingDatabase.name, recordingDatabase.version);
+      request.addEventListener('upgradeneeded', () => {
+        const database = request.result;
+        if (database.objectStoreNames.contains(recordingDatabase.store)) return;
+        const store = database.createObjectStore(recordingDatabase.store, { keyPath: 'id' });
+        store.createIndex('createdAt', 'createdAt');
+      });
+      request.addEventListener('success', () => resolve(request.result));
+      request.addEventListener('error', () => reject(request.error || new Error('פתיחת האחסון המקומי נכשלה')));
+      request.addEventListener('blocked', () => reject(new Error('יש לסגור לשוניות ישנות של האולפן ולנסות שוב')));
+    });
+    return recordingDatabasePromise;
+  }
+
+  async function putStoredTake(record) {
+    const database = await openRecordingDatabase();
+    return new Promise((resolve, reject) => {
+      const transaction = database.transaction(recordingDatabase.store, 'readwrite');
+      transaction.objectStore(recordingDatabase.store).put(record);
+      transaction.addEventListener('complete', resolve);
+      transaction.addEventListener('error', () => reject(transaction.error || new Error('שמירת ההקלטה נכשלה')));
+      transaction.addEventListener('abort', () => reject(transaction.error || new Error('שמירת ההקלטה בוטלה')));
+    });
+  }
+
+  async function getStoredTake(id) {
+    const database = await openRecordingDatabase();
+    return new Promise((resolve, reject) => {
+      const request = database.transaction(recordingDatabase.store).objectStore(recordingDatabase.store).get(id);
+      request.addEventListener('success', () => resolve(request.result || null));
+      request.addEventListener('error', () => reject(request.error || new Error('קריאת ההקלטה נכשלה')));
+    });
+  }
+
+  async function getStoredTakes() {
+    const database = await openRecordingDatabase();
+    return new Promise((resolve, reject) => {
+      const request = database.transaction(recordingDatabase.store).objectStore(recordingDatabase.store).getAll();
+      request.addEventListener('success', () => {
+        const records = request.result || [];
+        resolve(records.sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))));
+      });
+      request.addEventListener('error', () => reject(request.error || new Error('קריאת ספריית ההקלטות נכשלה')));
+    });
+  }
+
+  async function deleteStoredTake(id) {
+    const database = await openRecordingDatabase();
+    return new Promise((resolve, reject) => {
+      const transaction = database.transaction(recordingDatabase.store, 'readwrite');
+      transaction.objectStore(recordingDatabase.store).delete(id);
+      transaction.addEventListener('complete', resolve);
+      transaction.addEventListener('error', () => reject(transaction.error || new Error('מחיקת ההקלטה נכשלה')));
+      transaction.addEventListener('abort', () => reject(transaction.error || new Error('מחיקת ההקלטה בוטלה')));
+    });
+  }
+
+  function formatBytes(bytes) {
+    const value = Math.max(0, Number(bytes) || 0);
+    if (value < 1024 * 1024) return `${Math.round(value / 1024)} KB`;
+    if (value < 1024 * 1024 * 1024) return `${(value / (1024 * 1024)).toFixed(1)} MB`;
+    return `${(value / (1024 * 1024 * 1024)).toFixed(1)} GB`;
+  }
+
+  function formatStoredDate(value) {
+    try {
+      return new Intl.DateTimeFormat('he-IL', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(value));
+    } catch {
+      return 'תאריך לא ידוע';
+    }
+  }
+
+  function recordingCountLabel(count) {
+    if (count === 0) return 'אין הקלטות';
+    if (count === 1) return 'הקלטה אחת';
+    return `${count} הקלטות`;
+  }
+
+  function createLibraryButton(label, action, id, className = '') {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = `library-action ${className}`.trim();
+    button.dataset.action = action;
+    button.dataset.id = id;
+    button.textContent = label;
+    return button;
+  }
+
+  function catalogLesson(chapterId, lessonId) {
+    const chapter = state.catalog.find((item) => item.id === chapterId);
+    return chapter?.lessons?.find((lesson) => lesson.id === lessonId) || null;
+  }
+
+  function updateCourseAudioStatus() {
+    const chapter = currentChapter();
+    const lesson = currentLesson();
+    if (!chapter || !lesson) {
+      elements.courseAudioState.hidden = true;
+      return;
+    }
+    const published = catalogLesson(chapter.id, lesson.id)?.publishedAudio;
+    elements.courseAudioState.hidden = false;
+    elements.courseAudioState.classList.toggle('is-published', Boolean(published));
+    elements.courseAudioState.classList.toggle('is-unavailable', !published && !state.courseAudioAvailable);
+    elements.resetCourseAudio.hidden = !published;
+    if (published) {
+      elements.courseAudioTitle.textContent = 'הקלטת האולפן פעילה בשיעור';
+      elements.courseAudioMeta.textContent = `${published.source === 'clean' ? 'גרסה נקייה' : 'קובץ מקור'} · פורסם ${formatStoredDate(published.publishedAt)}`;
+    } else if (!state.courseAudioAvailable) {
+      elements.courseAudioTitle.textContent = 'שרת הפרסום דורש הפעלה מחדש';
+      elements.courseAudioMeta.textContent = 'הריצו מחדש: python3 scripts/studio_server.py';
+    } else {
+      elements.courseAudioTitle.textContent = 'פס הקול המקורי פעיל';
+      elements.courseAudioMeta.textContent = 'בחרו טייק מהספרייה כדי להחליף אותו';
+    }
+  }
+
+  function buildLibraryItem(record) {
+    const item = document.createElement('article');
+    item.className = 'library-item';
+    item.dataset.takeId = record.id;
+    item.classList.toggle('is-current', record.id === state.currentTakeId);
+
+    const details = document.createElement('div');
+    details.className = 'library-item-copy';
+    const title = document.createElement('strong');
+    title.textContent = record.lessonTitle || record.lessonId || 'טייק שמור';
+    const meta = document.createElement('span');
+    const mode = record.captureMode === 'audio' ? 'קול' : 'וידאו';
+    meta.textContent = `${formatStoredDate(record.createdAt)} · ${formatTime(record.duration)} · ${mode}`;
+    const badges = document.createElement('div');
+    badges.className = 'library-badges';
+    const sourceBadge = document.createElement('i');
+    sourceBadge.textContent = 'מקור';
+    badges.append(sourceBadge);
+    if (record.cleanBlob) {
+      const cleanBadge = document.createElement('i');
+      cleanBadge.className = 'is-clean';
+      cleanBadge.textContent = 'נקי';
+      badges.append(cleanBadge);
+    }
+    const publishedAudio = catalogLesson(record.chapterId, record.lessonId)?.publishedAudio;
+    const isPublished = publishedAudio?.takeId === record.id;
+    if (isPublished) {
+      const publishedBadge = document.createElement('i');
+      publishedBadge.className = 'is-published';
+      publishedBadge.textContent = 'פעיל בקורס';
+      badges.append(publishedBadge);
+    }
+    details.append(title, meta, badges);
+
+    const actions = document.createElement('div');
+    actions.className = 'library-actions';
+    actions.append(createLibraryButton('פתיחה', 'open', record.id, 'is-primary'));
+    const publishButton = createLibraryButton(isPublished ? 'עדכון פס הקול' : 'שימוש בשיעור', 'publish', record.id, 'is-publish');
+    publishButton.disabled = !state.courseAudioAvailable;
+    if (!state.courseAudioAvailable) publishButton.title = 'יש להפעיל מחדש את scripts/studio_server.py כדי לפרסם פס קול';
+    actions.append(publishButton);
+    if (isPublished) actions.append(createLibraryButton('חזרה למקור', 'unpublish', record.id));
+    actions.append(createLibraryButton('מקור', 'download-source', record.id));
+    if (record.cleanBlob) actions.append(createLibraryButton('נקי', 'download-clean', record.id));
+    const removeButton = createLibraryButton('מחיקה', 'delete', record.id, 'is-danger');
+    removeButton.setAttribute('aria-label', `מחיקת ${title.textContent}`);
+    actions.append(removeButton);
+    item.append(details, actions);
+    return item;
+  }
+
+  async function updateStorageSummary() {
+    if (!navigator.storage?.estimate) {
+      elements.libraryStorage.textContent = 'נשמר בדפדפן הזה';
+      return;
+    }
+    try {
+      const estimate = await navigator.storage.estimate();
+      const persistent = await navigator.storage.persisted?.();
+      const usage = formatBytes(estimate.usage);
+      const quota = formatBytes(estimate.quota);
+      elements.libraryStorage.textContent = `${usage} בשימוש מתוך ${quota}${persistent ? ' · אחסון מוגן' : ''}`;
+    } catch {
+      elements.libraryStorage.textContent = 'נשמר בדפדפן הזה';
+    }
+  }
+
+  async function refreshTakeLibrary() {
+    try {
+      const records = await getStoredTakes();
+      elements.libraryCount.textContent = recordingCountLabel(records.length);
+      elements.libraryEmpty.hidden = records.length > 0;
+      elements.libraryList.hidden = records.length === 0;
+      elements.libraryList.replaceChildren(...records.map(buildLibraryItem));
+      await updateStorageSummary();
+    } catch (error) {
+      elements.libraryCount.textContent = 'האחסון אינו זמין';
+      elements.libraryStorage.textContent = String(error.message || error);
+      elements.libraryEmpty.querySelector('strong').textContent = 'לא ניתן לפתוח את הספרייה המקומית';
+      elements.libraryEmpty.querySelector('span').textContent = 'נסו לפתוח את האולפן ב־Chrome או Edge דרך localhost.';
+    }
+  }
+
+  function downloadBlob(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
   function setStatus(status, label) {
     state.status = status;
     elements.headerStatus.dataset.status = status;
@@ -99,6 +366,7 @@
   }
 
   function postSelection() {
+    if (!state.content) return;
     const message = {
       type: 'sprint-studio-select',
       lesson: state.lessonIndex,
@@ -110,10 +378,33 @@
     }
   }
 
-  function openPresentationWindow() {
-    if (!state.externalPreview || state.externalPreview.closed) {
-      state.externalPreview = window.open(chapterPreviewUrl, 'sprint-presentation-preview', 'popup,width=1280,height=720');
+  function updatePresentationSource() {
+    const previewUrl = currentPreviewUrl();
+    elements.openPreview.disabled = !previewUrl;
+
+    if (previewUrl) {
+      elements.iframe.removeAttribute('srcdoc');
+      if (elements.iframe.src !== previewUrl) elements.iframe.src = previewUrl;
     } else {
+      elements.iframe.srcdoc = `<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><style>body{margin:0;display:grid;min-height:100vh;place-content:center;padding:32px;color:#dbe7f5;background:#091524;font-family:Arial,sans-serif;text-align:center}strong{font-size:24px}p{max-width:520px;color:#91a3b8;line-height:1.7}</style></head><body><strong>לא נמצא קובץ HTML לפרק</strong><p>ודאו שב־body של קובץ הפרק קיים data-content שמצביע אל קובץ ה־JSON שנבחר.</p></body></html>`;
+    }
+
+    if (state.externalPreview && !state.externalPreview.closed) {
+      if (previewUrl) state.externalPreview.location.href = previewUrl;
+      else state.externalPreview.close();
+    }
+  }
+
+  function openPresentationWindow() {
+    const previewUrl = currentPreviewUrl();
+    if (!previewUrl) {
+      showToast('לא נמצא קובץ HTML תואם לפרק הזה');
+      return null;
+    }
+    if (!state.externalPreview || state.externalPreview.closed) {
+      state.externalPreview = window.open(previewUrl, 'sprint-presentation-preview', 'popup,width=1280,height=720');
+    } else {
+      state.externalPreview.location.href = previewUrl;
       state.externalPreview.focus();
     }
     window.setTimeout(postSelection, 500);
@@ -138,7 +429,8 @@
   }
 
   function segmentTranscript(lesson) {
-    const sentences = lesson.transcript.match(/[^.!?…]+(?:[.!?…]+|$)/g)?.map((item) => item.trim()).filter(Boolean) || [lesson.transcript];
+    const transcript = String(lesson.transcript || '');
+    const sentences = transcript.match(/[^.!?…]+(?:[.!?…]+|$)/g)?.map((item) => item.trim()).filter(Boolean) || [transcript];
     const totalWords = Math.max(1, sentences.reduce((sum, sentence) => sum + wordsIn(sentence), 0));
     const duration = Math.max(state.duration, estimatedDuration(lesson));
     const cuts = lesson.scenes.map((scene, index) => ({
@@ -233,19 +525,27 @@
   function updateLessonMeta() {
     const lesson = currentLesson();
     const target = state.duration / state.pace;
-    elements.lessonMeta.textContent = `${lesson.scenes.length} סצנות · יעד ${formatTime(target)} · ${wordsIn(lesson.transcript)} מילים`;
+    elements.lessonMeta.textContent = `${lesson.scenes.length} סצנות · יעד ${formatTime(target)} · ${wordsIn(lesson.transcript || '')} מילים`;
   }
 
   function loadTimingAudio() {
     const lesson = currentLesson();
+    const publishedAudio = catalogLesson(currentChapter().id, lesson.id)?.publishedAudio;
+    elements.timingSource.dataset.lessonId = lesson.id || '';
     state.duration = estimatedDuration(lesson);
     state.segments = segmentTranscript(lesson);
     updateLessonMeta();
     renderPrompt();
 
-    const audioUrl = new URL(lesson.audio, new URL(chapterPreviewUrl, window.location.href));
-    elements.timingSource.src = audioUrl.href;
-    elements.timingSource.load();
+    if (publishedAudio?.audioUrl || lesson.audio) {
+      const baseUrl = currentPreviewUrl() || new URL(currentChapter().contentUrl, window.location.href).href;
+      const audioUrl = new URL(publishedAudio?.audioUrl || lesson.audio, baseUrl);
+      elements.timingSource.src = audioUrl.href;
+      elements.timingSource.load();
+    } else {
+      elements.timingSource.removeAttribute('src');
+      elements.timingSource.load();
+    }
   }
 
   function renderLesson(index) {
@@ -256,7 +556,48 @@
     renderSceneTrack();
     loadTimingAudio();
     selectScene(0);
+    updateCourseAudioStatus();
     elements.takeResult.hidden = true;
+    saveStudioSelection();
+  }
+
+  async function selectChapter(index, preferredLessonId = '') {
+    const safeIndex = Math.max(0, Math.min(state.catalog.length - 1, Number(index) || 0));
+    const chapter = state.catalog[safeIndex];
+    if (!chapter) throw new Error('לא נמצאו פרקים להקלטה');
+
+    state.chapterIndex = safeIndex;
+    elements.chapterSelect.value = String(safeIndex);
+    elements.chapterSelect.disabled = true;
+    elements.lessonSelect.disabled = true;
+    elements.recordButton.disabled = true;
+    elements.lessonMeta.textContent = 'טוען את השיעורים בפרק…';
+
+    try {
+      const response = await fetch(chapter.contentUrl, { cache: 'no-store' });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const content = await response.json();
+      if (!Array.isArray(content.lessons) || !content.lessons.length) throw new Error('בפרק הזה לא נמצאו שיעורים');
+      state.content = content;
+      elements.lessonSelect.replaceChildren(...content.lessons.map((lesson, lessonIndex) => {
+        const option = document.createElement('option');
+        option.value = String(lessonIndex);
+        option.textContent = `${lessonIndex + 1}. ${lesson.title || lesson.id || `שיעור ${lessonIndex + 1}`}`;
+        return option;
+      }));
+      updatePresentationSource();
+      const lessonIndex = Math.max(0, content.lessons.findIndex((lesson) => lesson.id === preferredLessonId));
+      renderLesson(lessonIndex);
+    } catch (error) {
+      state.content = null;
+      elements.lessonSelect.replaceChildren();
+      updatePresentationSource();
+      throw error;
+    } finally {
+      elements.chapterSelect.disabled = false;
+      elements.lessonSelect.disabled = false;
+      elements.recordButton.disabled = false;
+    }
   }
 
   function updatePace(pace) {
@@ -404,6 +745,7 @@
   }
 
   function lockControls(locked) {
+    elements.chapterSelect.disabled = locked;
     elements.lessonSelect.disabled = locked;
     document.querySelectorAll('input[name="capture-mode"]').forEach((input) => { input.disabled = locked; });
     elements.paceControl.querySelectorAll('button').forEach((button) => { button.disabled = locked; });
@@ -418,6 +760,10 @@
     state.cleanedUrl = '';
     state.cleanedFilename = '';
     state.takeBlob = null;
+    state.currentTakeId = '';
+    state.currentTakeLessonId = '';
+    state.takeCreatedAt = '';
+    elements.takeResultTitle.textContent = 'הטייק נשמר בדפדפן';
     elements.resultAudio.removeAttribute('src');
     elements.resultVideo.removeAttribute('src');
     elements.resultAudio.hidden = true;
@@ -435,6 +781,7 @@
 
   async function startTake() {
     if (!state.content || !['idle', 'done'].includes(state.status)) return;
+    if (navigator.storage?.persist) void navigator.storage.persist().catch(() => false);
     resetResult();
     setStatus('preparing', 'מכין מיקרופון…');
     elements.recordButton.disabled = true;
@@ -549,12 +896,20 @@
     return state.captureMode === 'audio' ? 'webm' : 'webm';
   }
 
-  function finalizeTake() {
+  function createTakeId() {
+    if (window.crypto?.randomUUID) return window.crypto.randomUUID();
+    return `take-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+  }
+
+  async function finalizeTake() {
     const blob = new Blob(state.chunks, { type: state.mimeType || state.recorder?.mimeType || 'application/octet-stream' });
     state.takeBlob = blob;
     state.resultUrl = URL.createObjectURL(blob);
     const lesson = currentLesson();
-    const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
+    state.currentTakeId = createTakeId();
+    state.currentTakeLessonId = lesson.id;
+    state.takeCreatedAt = new Date().toISOString();
+    const timestamp = state.takeCreatedAt.replace(/[:.]/g, '-');
     state.takeFilename = `${lesson.id}-take-${timestamp}.${takeExtension()}`;
     elements.downloadTake.href = state.resultUrl;
     elements.downloadTake.download = state.takeFilename;
@@ -570,23 +925,53 @@
     elements.denoiseButton.disabled = !state.denoiseAvailable;
     stopStreams();
     lockControls(false);
-    elements.recordButton.disabled = false;
     elements.recordButton.classList.remove('is-stopping');
     elements.recordLabel.textContent = 'טייק נוסף';
     elements.pauseLabel.textContent = 'השהיה';
     elements.timer.textContent = formatTime(state.elapsed, true);
     updateWordProgress(1);
-    setStatus('done', 'הטייק מוכן להורדה');
-    state.status = 'done';
+    setStatus('processing', 'שומר את הטייק בספרייה המקומית…');
     elements.takeResult.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+    const storedRecord = {
+      id: state.currentTakeId,
+      createdAt: state.takeCreatedAt,
+      chapterId: state.content.id,
+      lessonId: lesson.id,
+      lessonTitle: lesson.title,
+      captureMode: state.captureMode,
+      duration: Number(state.elapsed.toFixed(3)),
+      markers: state.markers.map((marker) => ({ ...marker })),
+      pace: state.pace,
+      syncMode: state.sync,
+      noiseApplied: state.noiseApplied,
+      rawBlob: blob,
+      rawFilename: state.takeFilename,
+      rawMimeType: blob.type,
+      cleanBlob: null,
+      cleanFilename: '',
+      cleanStrength: ''
+    };
+
+    try {
+      await putStoredTake(storedRecord);
+      elements.takeResultTitle.textContent = 'הטייק נשמר בספרייה המקומית';
+      setStatus('done', 'הטייק נשמר מקומית');
+      await refreshTakeLibrary();
+    } catch (error) {
+      elements.takeResultTitle.textContent = 'הטייק מוכן, אך לא נשמר בספרייה';
+      setStatus('done', 'הטייק מוכן להורדה');
+      showToast(error?.name === 'QuotaExceededError' ? 'האחסון המקומי מלא — הורידו את הטייק ופנו מקום' : String(error.message || error));
+    }
 
     setDenoiseStrength('balanced');
     if (state.denoiseAvailable) {
       elements.denoiseStatus.textContent = 'הטייק נשמר · מתחיל ניקוי מאוזן אוטומטי';
-      window.setTimeout(() => denoiseTake(true), 120);
+      void denoiseTake(true);
     } else {
       elements.denoiseStatus.textContent = 'ניקוי אוטומטי ממתין להפעלת scripts/studio_server.py';
     }
+    elements.recordButton.disabled = false;
   }
 
   async function checkDenoiseEngine() {
@@ -616,12 +1001,19 @@
 
   async function denoiseTake(automatic = false) {
     if (!state.takeBlob || !state.denoiseAvailable) return;
+    const takeContext = {
+      id: state.currentTakeId,
+      blob: state.takeBlob,
+      captureMode: state.captureMode,
+      lessonId: state.currentTakeLessonId || currentLesson().id,
+      strength: state.denoiseStrength
+    };
     const strengthLabels = {
       gentle: 'עדינה',
       balanced: 'מאוזנת',
       strong: 'חזקה'
     };
-    const strengthLabel = strengthLabels[state.denoiseStrength] || state.denoiseStrength;
+    const strengthLabel = strengthLabels[takeContext.strength] || takeContext.strength;
     elements.denoiseButton.disabled = true;
     elements.denoiseButton.classList.add('is-processing');
     elements.denoiseButton.textContent = automatic ? 'ניקוי אוטומטי…' : 'מנקה רעשים…';
@@ -631,12 +1023,12 @@
       const response = await fetch('/api/denoise', {
         method: 'POST',
         headers: {
-          'Content-Type': state.takeBlob.type || 'application/octet-stream',
-          'X-Capture-Mode': state.captureMode,
-          'X-Lesson-Id': currentLesson().id,
-          'X-Denoise-Strength': state.denoiseStrength
+          'Content-Type': takeContext.blob.type || 'application/octet-stream',
+          'X-Capture-Mode': takeContext.captureMode,
+          'X-Lesson-Id': takeContext.lessonId,
+          'X-Denoise-Strength': takeContext.strength
         },
-        body: state.takeBlob
+        body: takeContext.blob
       });
       if (!response.ok) {
         const detail = await response.json().catch(() => ({ error: `HTTP ${response.status}` }));
@@ -644,9 +1036,27 @@
       }
 
       const cleanBlob = await response.blob();
+      const cleanFilename = response.headers.get('X-Output-Filename') || `${takeContext.lessonId}-clean.${takeContext.captureMode === 'audio' ? 'mp3' : 'webm'}`;
+      if (takeContext.id) {
+        try {
+          const storedRecord = await getStoredTake(takeContext.id);
+          if (storedRecord) {
+            storedRecord.cleanBlob = cleanBlob;
+            storedRecord.cleanFilename = cleanFilename;
+            storedRecord.cleanStrength = takeContext.strength;
+            storedRecord.cleanedAt = new Date().toISOString();
+            await putStoredTake(storedRecord);
+            await refreshTakeLibrary();
+          }
+        } catch (storageError) {
+          showToast(`הגרסה הנקייה מוכנה, אך שמירתה נכשלה: ${storageError.message || storageError}`);
+        }
+      }
+
+      if (state.currentTakeId !== takeContext.id) return;
       if (state.cleanedUrl) URL.revokeObjectURL(state.cleanedUrl);
       state.cleanedUrl = URL.createObjectURL(cleanBlob);
-      state.cleanedFilename = response.headers.get('X-Output-Filename') || `${currentLesson().id}-clean.${state.captureMode === 'audio' ? 'mp3' : 'webm'}`;
+      state.cleanedFilename = cleanFilename;
       const hasVideo = cleanBlob.type.startsWith('video/');
       elements.cleanAudio.hidden = hasVideo;
       elements.cleanVideo.hidden = !hasVideo;
@@ -659,13 +1069,214 @@
       showToast(automatic ? 'הניקוי האוטומטי הסתיים — הגרסה הנקייה מוכנה' : 'הניקוי הסתיים — הגרסה הנקייה מוכנה');
       elements.cleanResult.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     } catch (error) {
+      if (state.currentTakeId !== takeContext.id) return;
       elements.denoiseStatus.textContent = 'ניקוי הטייק נכשל';
       showToast(String(error.message || error));
     } finally {
+      if (state.currentTakeId !== takeContext.id) return;
       elements.denoiseButton.disabled = !state.denoiseAvailable;
       elements.denoiseButton.classList.remove('is-processing');
       elements.denoiseButton.textContent = 'ניקוי מחדש';
     }
+  }
+
+  async function loadStoredTake(id) {
+    if (['recording', 'paused', 'preparing'].includes(state.status)) return;
+    const record = await getStoredTake(id);
+    if (!record?.rawBlob) throw new Error('קובץ המקור של הטייק לא נמצא');
+
+    const chapterIndex = state.catalog.findIndex((chapter) =>
+      chapter.id === record.chapterId || chapter.lessons?.some((lesson) => lesson.id === record.lessonId)
+    );
+    if (chapterIndex >= 0) {
+      if (chapterIndex !== state.chapterIndex || !state.content) {
+        await selectChapter(chapterIndex, record.lessonId);
+      } else {
+        const lessonIndex = state.content.lessons.findIndex((lesson) => lesson.id === record.lessonId);
+        if (lessonIndex >= 0) renderLesson(lessonIndex);
+      }
+    }
+    resetResult();
+
+    state.currentTakeId = record.id;
+    state.currentTakeLessonId = record.lessonId;
+    state.takeCreatedAt = record.createdAt;
+    state.takeBlob = record.rawBlob;
+    state.takeFilename = record.rawFilename;
+    state.captureMode = record.captureMode || (record.rawBlob.type.startsWith('video/') ? 'camera' : 'audio');
+    state.elapsed = Number(record.duration) || 0;
+    state.markers = Array.isArray(record.markers) ? record.markers : [];
+    state.pace = Number(record.pace) || 1;
+    state.sync = record.syncMode || 'auto';
+    state.noiseApplied = record.noiseApplied ?? null;
+
+    elements.paceControl.querySelectorAll('button').forEach((button) => {
+      const active = Number(button.dataset.pace) === state.pace;
+      button.classList.toggle('is-active', active);
+      button.setAttribute('aria-pressed', String(active));
+    });
+    elements.syncControl.querySelectorAll('button').forEach((button) => {
+      const active = button.dataset.sync === state.sync;
+      button.classList.toggle('is-active', active);
+      button.setAttribute('aria-pressed', String(active));
+    });
+    if (state.content) updateLessonMeta();
+
+    document.querySelectorAll('input[name="capture-mode"]').forEach((input) => {
+      input.checked = input.value === state.captureMode;
+    });
+
+    state.resultUrl = URL.createObjectURL(record.rawBlob);
+    const hasVideo = record.rawBlob.type.startsWith('video/') || state.captureMode !== 'audio';
+    elements.resultAudio.hidden = hasVideo;
+    elements.resultVideo.hidden = !hasVideo;
+    const sourcePlayer = hasVideo ? elements.resultVideo : elements.resultAudio;
+    sourcePlayer.src = state.resultUrl;
+    elements.downloadTake.href = state.resultUrl;
+    elements.downloadTake.download = state.takeFilename;
+    elements.takeResultTitle.textContent = `טייק שמור · ${record.lessonTitle || record.lessonId}`;
+    elements.resultMeta.textContent = `${formatTime(state.elapsed)} · ${state.markers.length} נקודות סנכרון · נטען מהספרייה המקומית`;
+    elements.takeResult.hidden = false;
+    elements.denoiseButton.disabled = !state.denoiseAvailable;
+    elements.timer.textContent = formatTime(state.elapsed, true);
+
+    setDenoiseStrength(record.cleanStrength || 'balanced');
+    if (record.cleanBlob) {
+      state.cleanedUrl = URL.createObjectURL(record.cleanBlob);
+      state.cleanedFilename = record.cleanFilename;
+      const cleanHasVideo = record.cleanBlob.type.startsWith('video/');
+      elements.cleanAudio.hidden = cleanHasVideo;
+      elements.cleanVideo.hidden = !cleanHasVideo;
+      const cleanPlayer = cleanHasVideo ? elements.cleanVideo : elements.cleanAudio;
+      cleanPlayer.src = state.cleanedUrl;
+      elements.downloadClean.href = state.cleanedUrl;
+      elements.downloadClean.download = state.cleanedFilename;
+      elements.cleanResult.hidden = false;
+      elements.denoiseStatus.textContent = 'הגרסה הנקייה נטענה מהספרייה המקומית';
+    } else {
+      elements.denoiseStatus.textContent = state.denoiseAvailable
+        ? 'אין עדיין גרסה נקייה · אפשר להפעיל ניקוי עכשיו'
+        : 'המקור שמור · לניקוי יש להפעיל דרך scripts/studio_server.py';
+    }
+
+    setStatus('done', 'טייק שמור פתוח');
+    elements.recordLabel.textContent = 'טייק נוסף';
+    elements.recordButton.disabled = false;
+    elements.takeResult.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    await refreshTakeLibrary();
+  }
+
+  async function downloadStoredTake(id, cleaned = false) {
+    const record = await getStoredTake(id);
+    const blob = cleaned ? record?.cleanBlob : record?.rawBlob;
+    const filename = cleaned ? record?.cleanFilename : record?.rawFilename;
+    if (!blob) throw new Error(cleaned ? 'אין לטייק גרסה נקייה' : 'קובץ ההקלטה לא נמצא');
+    downloadBlob(blob, filename || `sprint-studio-${cleaned ? 'clean' : 'take'}.webm`);
+  }
+
+  function resolveRecordChapterId(record) {
+    if (record.chapterId) return record.chapterId;
+    return state.catalog.find((chapter) => chapter.lessons?.some((lesson) => lesson.id === record.lessonId))?.id || '';
+  }
+
+  function reloadPublishedPreview(chapterId, lessonId) {
+    if (currentChapter()?.id !== chapterId) return;
+    if (currentLesson()?.id === lessonId) {
+      loadTimingAudio();
+      updateCourseAudioStatus();
+    }
+    const previewUrl = currentPreviewUrl();
+    if (!previewUrl) return;
+    const refreshedUrl = new URL(previewUrl);
+    refreshedUrl.searchParams.set('audioRevision', String(Date.now()));
+    elements.iframe.src = refreshedUrl.href;
+    if (state.externalPreview && !state.externalPreview.closed) state.externalPreview.location.href = refreshedUrl.href;
+  }
+
+  async function publishStoredTake(id) {
+    if (!state.courseAudioAvailable) throw new Error('שרת הפרסום אינו פעיל. עצרו את השרת והפעילו מחדש: python3 scripts/studio_server.py');
+    if (['recording', 'paused', 'preparing'].includes(state.status)) throw new Error('סיימו את ההקלטה הנוכחית לפני פרסום פס קול');
+    const record = await getStoredTake(id);
+    if (!record?.rawBlob) throw new Error('קובץ ההקלטה לא נמצא');
+    const chapterId = resolveRecordChapterId(record);
+    if (!chapterId || !record.lessonId) throw new Error('לא ניתן לזהות לאיזה שיעור שייך הטייק');
+    const useClean = Boolean(record.cleanBlob);
+    const audioBlob = useClean ? record.cleanBlob : record.rawBlob;
+    setStatus('processing', 'מפרסם את פס הקול בשיעור…');
+
+    try {
+      const response = await fetch('/api/course-audio', {
+        method: 'POST',
+        headers: {
+          'Content-Type': audioBlob.type || 'application/octet-stream',
+          'X-Chapter-Id': encodeURIComponent(chapterId),
+          'X-Lesson-Id': encodeURIComponent(record.lessonId),
+          'X-Take-Id': encodeURIComponent(record.id),
+          'X-Source-Variant': useClean ? 'clean' : 'source'
+        },
+        body: audioBlob
+      });
+      if (!response.ok) {
+        const detail = await response.json().catch(() => ({ error: `HTTP ${response.status}` }));
+        throw new Error(detail.error || `HTTP ${response.status}`);
+      }
+      const result = await response.json();
+      const lesson = catalogLesson(chapterId, record.lessonId);
+      if (lesson) lesson.publishedAudio = result.published;
+      await refreshTakeLibrary();
+      reloadPublishedPreview(chapterId, record.lessonId);
+      setStatus('done', 'פס הקול פורסם בשיעור');
+      showToast(`${useClean ? 'הגרסה הנקייה' : 'המקור'} פעילה עכשיו בשיעור „${record.lessonTitle || record.lessonId}”`);
+    } catch (error) {
+      setStatus(state.takeBlob ? 'done' : 'idle', state.takeBlob ? 'הטייק מוכן' : 'מוכן לטייק חדש');
+      throw error;
+    }
+  }
+
+  async function unpublishCourseAudio(chapterId, lessonId) {
+    if (!chapterId || !lessonId) return;
+    if (['recording', 'paused', 'preparing'].includes(state.status)) throw new Error('סיימו את ההקלטה הנוכחית לפני החלפת פס הקול');
+    setStatus('processing', 'מחזיר את פס הקול המקורי…');
+    try {
+      const query = new URLSearchParams({ chapterId, lessonId });
+      const response = await fetch(`/api/course-audio?${query}`, { method: 'DELETE' });
+      if (!response.ok) {
+        const detail = await response.json().catch(() => ({ error: `HTTP ${response.status}` }));
+        throw new Error(detail.error || `HTTP ${response.status}`);
+      }
+      const lesson = catalogLesson(chapterId, lessonId);
+      if (lesson) lesson.publishedAudio = null;
+      await refreshTakeLibrary();
+      reloadPublishedPreview(chapterId, lessonId);
+      setStatus(state.takeBlob ? 'done' : 'idle', 'פס הקול המקורי חזר לפעול');
+      showToast('פס הקול המקורי של השיעור חזר לפעול');
+    } catch (error) {
+      setStatus(state.takeBlob ? 'done' : 'idle', state.takeBlob ? 'הטייק מוכן' : 'מוכן לטייק חדש');
+      throw error;
+    }
+  }
+
+  async function unpublishStoredTake(id) {
+    const record = await getStoredTake(id);
+    if (!record) return;
+    await unpublishCourseAudio(resolveRecordChapterId(record), record.lessonId);
+  }
+
+  async function removeStoredTake(id) {
+    const record = await getStoredTake(id);
+    if (!record) return;
+    const publishedAudio = catalogLesson(resolveRecordChapterId(record), record.lessonId)?.publishedAudio;
+    if (publishedAudio?.takeId === record.id) throw new Error('הטייק פעיל כרגע בקורס. לחצו קודם על „חזרה למקור”.');
+    const approved = window.confirm(`למחוק את הטייק של „${record.lessonTitle || record.lessonId}”? אי אפשר לבטל את הפעולה.`);
+    if (!approved) return;
+    await deleteStoredTake(id);
+    if (state.currentTakeId === id) {
+      resetResult();
+      setStatus('idle', 'מוכן לטייק חדש');
+      elements.recordLabel.textContent = 'התחלת הקלטה';
+    }
+    await refreshTakeLibrary();
+    showToast('הטייק נמחק מהספרייה המקומית');
   }
 
   function downloadTimingManifest() {
@@ -711,23 +1322,38 @@
 
   async function loadContent() {
     try {
-      const response = await fetch('content/chapter-02.json');
+      const response = await fetch('/api/course-catalog', { cache: 'no-store' });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      state.content = await response.json();
-      elements.lessonSelect.innerHTML = state.content.lessons.map((lesson, index) =>
-        `<option value="${index}">${index + 1}. ${lesson.title}</option>`
-      ).join('');
-      renderLesson(0);
+      const catalog = await response.json();
+      if (!Array.isArray(catalog.chapters) || !catalog.chapters.length) throw new Error('לא נמצאו קובצי פרקים בתיקיית content');
+      state.courseAudioAvailable = catalog.capabilities?.publishAudio === true;
+      state.catalog = catalog.chapters;
+      elements.chapterSelect.replaceChildren(...state.catalog.map((chapter, chapterIndex) => {
+        const option = document.createElement('option');
+        option.value = String(chapterIndex);
+        option.textContent = `${chapterIndex + 1}. ${chapter.title}`;
+        return option;
+      }));
+
+      const savedSelection = readStudioSelection();
+      const savedChapterIndex = state.catalog.findIndex((chapter) => chapter.id === savedSelection.chapterId);
+      await selectChapter(savedChapterIndex >= 0 ? savedChapterIndex : 0, savedSelection.lessonId || '');
       detectNoiseSupport();
       checkDenoiseEngine();
       setStatus('idle', 'מוכן לטייק חדש');
+      await refreshTakeLibrary();
+      if (catalog.errors?.length) showToast(`${catalog.errors.length} קובצי תוכן לא נטענו — בדקו את מבנה ה־JSON`);
     } catch (error) {
-      elements.lessonMeta.textContent = 'לא ניתן לטעון את התוכן. יש לפתוח דרך שרת מקומי.';
+      elements.chapterSelect.replaceChildren();
+      elements.lessonSelect.replaceChildren();
+      elements.lessonMeta.textContent = 'לא ניתן לטעון את קטלוג הפרקים. הפעילו את scripts/studio_server.py.';
       setStatus('error', 'שגיאה בטעינת התוכן');
+      showToast(String(error.message || error));
     }
   }
 
   elements.timingSource.addEventListener('loadedmetadata', () => {
+    if (elements.timingSource.dataset.lessonId !== (currentLesson()?.id || '')) return;
     if (!Number.isFinite(elements.timingSource.duration)) return;
     state.duration = elements.timingSource.duration;
     state.segments = segmentTranscript(currentLesson());
@@ -741,7 +1367,23 @@
     postSelection();
   });
 
-  elements.lessonSelect.addEventListener('change', () => renderLesson(Number(elements.lessonSelect.value)));
+  elements.chapterSelect.addEventListener('change', async () => {
+    resetResult();
+    setStatus('processing', 'טוען את הפרק…');
+    try {
+      await selectChapter(Number(elements.chapterSelect.value));
+      setStatus('idle', 'מוכן לטייק חדש');
+    } catch (error) {
+      elements.lessonMeta.textContent = 'טעינת הפרק נכשלה. בדקו את קובץ ה־JSON.';
+      setStatus('error', 'שגיאה בטעינת הפרק');
+      showToast(String(error.message || error));
+    }
+  });
+  elements.lessonSelect.addEventListener('change', () => {
+    resetResult();
+    renderLesson(Number(elements.lessonSelect.value));
+    setStatus('idle', 'מוכן לטייק חדש');
+  });
   elements.paceControl.addEventListener('click', (event) => {
     const button = event.target.closest('button[data-pace]');
     if (button) updatePace(Number(button.dataset.pace));
@@ -773,6 +1415,33 @@
     setDenoiseStrength(button.dataset.strength);
   });
   elements.denoiseButton.addEventListener('click', () => denoiseTake(false));
+  elements.resetCourseAudio.addEventListener('click', async () => {
+    elements.resetCourseAudio.disabled = true;
+    try {
+      await unpublishCourseAudio(currentChapter()?.id, currentLesson()?.id);
+    } catch (error) {
+      showToast(String(error.message || error));
+    } finally {
+      elements.resetCourseAudio.disabled = false;
+    }
+  });
+  elements.libraryList.addEventListener('click', async (event) => {
+    const button = event.target.closest('button[data-action][data-id]');
+    if (!button) return;
+    button.disabled = true;
+    try {
+      if (button.dataset.action === 'open') await loadStoredTake(button.dataset.id);
+      if (button.dataset.action === 'download-source') await downloadStoredTake(button.dataset.id, false);
+      if (button.dataset.action === 'download-clean') await downloadStoredTake(button.dataset.id, true);
+      if (button.dataset.action === 'publish') await publishStoredTake(button.dataset.id);
+      if (button.dataset.action === 'unpublish') await unpublishStoredTake(button.dataset.id);
+      if (button.dataset.action === 'delete') await removeStoredTake(button.dataset.id);
+    } catch (error) {
+      showToast(String(error.message || error));
+    } finally {
+      button.disabled = false;
+    }
+  });
 
   document.addEventListener('keydown', (event) => {
     const tag = event.target.tagName;
@@ -793,4 +1462,5 @@
 
   window.addEventListener('beforeunload', stopStreams);
   loadContent();
+  refreshTakeLibrary();
 })();

@@ -37,12 +37,31 @@
       </div>
 
       <section class="control-section">
-        <label class="control-label" for="lesson-select">שיעור להקלטה</label>
-        <div class="select-wrap">
-          <select id="lesson-select" aria-describedby="lesson-meta"></select>
-          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m6 8 4 4 4-4"/></svg>
+        <div class="source-selectors">
+          <div>
+            <label class="control-label" for="chapter-select">פרק להקלטה</label>
+            <div class="select-wrap">
+              <select id="chapter-select" aria-label="בחירת פרק"></select>
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m6 8 4 4 4-4"/></svg>
+            </div>
+          </div>
+          <div>
+            <label class="control-label" for="lesson-select">שיעור להקלטה</label>
+            <div class="select-wrap">
+              <select id="lesson-select" aria-describedby="lesson-meta"></select>
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m6 8 4 4 4-4"/></svg>
+            </div>
+          </div>
         </div>
         <p class="lesson-meta" id="lesson-meta">טוען את תוכן הפרק…</p>
+        <div class="course-audio-state" id="course-audio-state" hidden>
+          <span class="course-audio-dot" aria-hidden="true"></span>
+          <span class="course-audio-copy">
+            <strong id="course-audio-title">פס הקול המקורי</strong>
+            <small id="course-audio-meta">עדיין לא פורסמה הקלטת אולפן לשיעור</small>
+          </span>
+          <button id="reset-course-audio" type="button" hidden>חזרה למקור</button>
+        </div>
       </section>
 
       <fieldset class="control-section">
@@ -116,7 +135,7 @@
 
       <div class="recording-note">
         <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2 3 5v5c0 4.2 2.8 6.8 7 8 4.2-1.2 7-3.8 7-8V5l-7-3Z"/><path d="m7 10 2 2 4-4"/></svg>
-        <p><strong>פרטי לחלוטין.</strong> הדפדפן מקליט מקומית ורק אתם בוחרים מתי להוריד את הקובץ.</p>
+        <p><strong>פרטי לחלוטין.</strong> כל טייק נשמר אוטומטית בספרייה המקומית של הדפדפן, בלי להישלח לענן.</p>
       </div>
     </aside>
 
@@ -137,7 +156,7 @@
         </div>
 
         <div class="presentation-frame">
-          <iframe id="presentation-preview" title="תצוגה מקדימה של המצגת" src="chapters/02-shell-basics.html?studio=1" allowfullscreen></iframe>
+          <iframe id="presentation-preview" title="תצוגה מקדימה של המצגת" src="about:blank" allowfullscreen></iframe>
           <video id="camera-preview" class="camera-preview" autoplay muted playsinline hidden></video>
           <div class="countdown" id="countdown" hidden aria-live="assertive"><strong>3</strong><span>מתחילים בעוד רגע</span></div>
         </div>
@@ -202,6 +221,26 @@
           <video id="clean-video" controls playsinline hidden></video>
           <a class="download-button" id="download-clean" href="#" download>הורדת הגרסה הנקייה</a>
         </div>
+      </section>
+
+      <section class="take-library" aria-labelledby="take-library-title">
+        <div class="library-heading">
+          <div class="library-copy">
+            <span class="library-mark" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M4 7.5h16M7 4h10l2 3.5v12A1.5 1.5 0 0 1 17.5 21h-11A1.5 1.5 0 0 1 5 19.5v-12L7 4Z"/><path d="M9 12h6M9 16h4"/></svg>
+            </span>
+            <div><span>ספרייה מקומית</span><h2 id="take-library-title">ההקלטות שלי</h2></div>
+          </div>
+          <div class="library-summary" aria-live="polite">
+            <strong id="library-count">0 הקלטות</strong>
+            <small id="library-storage">בודק אחסון מקומי…</small>
+          </div>
+        </div>
+        <div class="library-empty" id="library-empty">
+          <strong>הטייק הראשון יופיע כאן</strong>
+          <span>ההקלטות נשמרות רק בדפדפן ובמחשב הזה.</span>
+        </div>
+        <div class="library-list" id="library-list" hidden></div>
       </section>
     </section>
   </main>

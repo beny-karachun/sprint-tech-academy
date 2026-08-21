@@ -32,6 +32,7 @@
     audioCurrent: document.querySelector('#audio-current'),
     audioDuration: document.querySelector('#audio-duration'),
     audioSpeed: document.querySelector('#audio-speed'),
+    audioSourceLabel: document.querySelector('#audio-source-label'),
     missionList: document.querySelector('#mission-list'),
     labCount: document.querySelector('#lab-progress-count'),
     hintButton: document.querySelector('#hint-button'),
@@ -319,6 +320,7 @@
     resetAudio();
     currentScene = -1;
     elements.audio.src = lesson.audio;
+    if (elements.audioSourceLabel) elements.audioSourceLabel.textContent = lesson.studioAudio ? 'הקלטת האולפן' : 'קריינות עברית';
     elements.lessonCount.textContent = `שיעור ${currentLesson + 1} מתוך ${content.lessons.length}`;
     renderSceneNavigation();
     renderScene(0, true);
@@ -648,6 +650,21 @@
       const response = await fetch(contentPath);
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       content = await response.json();
+      try {
+        const overridesUrl = new URL('studio-audio-overrides.json', response.url);
+        const overridesResponse = await fetch(overridesUrl, { cache: 'no-store' });
+        if (overridesResponse.ok) {
+          const overrides = await overridesResponse.json();
+          content.lessons.forEach((lesson) => {
+            const published = overrides.lessons?.[`${content.id}::${lesson.id}`];
+            if (!published?.audio) return;
+            lesson.audio = new URL(published.audio, overridesResponse.url).href;
+            lesson.studioAudio = published;
+          });
+        }
+      } catch {
+        // A missing overrides file means the chapter keeps its original narration.
+      }
       renderLesson(0);
       renderQuiz();
       updatePathState();

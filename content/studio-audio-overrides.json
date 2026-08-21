@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "lessons": {
+    "chapter-02::02-01": {
+      "chapterId": "chapter-02",
+      "lessonId": "02-01",
+      "takeId": "6de12df8-7392-411b-b59c-9b1faee3bc08",
+      "source": "clean",
+      "audio": "../audio/studio/chapter-02/02-01-20260821T105315604863Z-6de12df8-739.mp3",
+      "audioUrl": "/audio/studio/chapter-02/02-01-20260821T105315604863Z-6de12df8-739.mp3",
+      "publishedAt": "2026-08-21T10:53:16.357664+00:00"
+    },
+    "chapter-02::02-02": {
+      "chapterId": "chapter-02",
+      "lessonId": "02-02",
+      "takeId": "b0dda14e-e3c0-4923-87af-cdead58f3eb3",
+      "source": "source",
+      "audio": "../audio/studio/chapter-02/02-02-20260821T105727830528Z-b0dda14e-e3c.mp3",
+      "audioUrl": "/audio/studio/chapter-02/02-02-20260821T105727830528Z-b0dda14e-e3c.mp3",
+      "publishedAt": "2026-08-21T10:57:28.462661+00:00"
+    }
+  }
+}
