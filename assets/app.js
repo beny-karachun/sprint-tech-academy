@@ -3,6 +3,7 @@
   const frame = document.querySelector('#course-frame');
   const menuButton = document.querySelector('[data-sidebar-open]');
   const closeButtons = document.querySelectorAll('[data-sidebar-close]');
+  const sidebarToggle = document.querySelector('#sidebar-toggle');
   const focusButton = document.querySelector('#focus-toggle');
   const resetButton = document.querySelector('#reset-progress');
   const progressBar = document.querySelector('#course-progress-bar');
@@ -10,6 +11,7 @@
   const savedState = document.querySelector('#saved-state');
 
   const storageKey = 'sprint-linux-pilot-progress';
+  const sidebarStorageKey = 'sprint-course-sidebar-collapsed';
   let saveTimer;
 
   function readProgress() {
@@ -38,12 +40,30 @@
     menuButton.setAttribute('aria-expanded', 'false');
   }
 
+  function setSidebarCollapsed(collapsed, persist = true) {
+    root.dataset.sidebarCollapsed = String(collapsed);
+    sidebarToggle.setAttribute('aria-expanded', String(!collapsed));
+    sidebarToggle.setAttribute('aria-label', collapsed
+      ? 'פתיחת סרגל פרקי הקורס'
+      : 'סגירת סרגל פרקי הקורס');
+    if (!persist) return;
+    try {
+      localStorage.setItem(sidebarStorageKey, String(collapsed));
+    } catch {
+      // The sidebar still works for the current session.
+    }
+  }
+
   menuButton.addEventListener('click', () => {
     root.dataset.sidebarOpen = 'true';
     menuButton.setAttribute('aria-expanded', 'true');
   });
 
   closeButtons.forEach((button) => button.addEventListener('click', closeSidebar));
+
+  sidebarToggle.addEventListener('click', () => {
+    setSidebarCollapsed(root.dataset.sidebarCollapsed !== 'true');
+  });
 
   focusButton.addEventListener('click', () => {
     const enabled = root.dataset.focusMode !== 'true';
@@ -71,5 +91,12 @@
     flashSavedState();
   });
 
+  let sidebarCollapsed = false;
+  try {
+    sidebarCollapsed = localStorage.getItem(sidebarStorageKey) === 'true';
+  } catch {
+    // Use the default expanded state when storage is unavailable.
+  }
+  setSidebarCollapsed(sidebarCollapsed, false);
   updateProgress(readProgress().percent);
 })();

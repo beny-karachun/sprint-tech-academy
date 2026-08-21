@@ -114,6 +114,9 @@ svg {
   display: grid;
   grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
   min-height: 100vh;
+  transition-property: grid-template-columns;
+  transition-duration: 220ms;
+  transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
 }
 
 .course-sidebar {
@@ -230,6 +233,61 @@ svg {
   display: none;
   margin-inline-start: auto;
   color: #fff;
+}
+
+.sidebar-toggle {
+  position: fixed;
+  z-index: 30;
+  top: 92px;
+  right: calc(var(--sidebar-width) - 22px);
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.07),
+    0 10px 28px -14px rgba(13, 27, 45, 0.55);
+  backdrop-filter: blur(14px);
+  transition-property: right, color, background-color, box-shadow, scale, opacity, visibility;
+  transition-duration: 220ms;
+  transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+}
+
+.sidebar-toggle:hover {
+  color: var(--azure-strong);
+  background: #fff;
+  box-shadow:
+    0 0 0 1px rgba(45, 105, 240, 0.12),
+    0 12px 30px -14px rgba(13, 27, 45, 0.62);
+}
+
+.sidebar-toggle-icon {
+  display: grid;
+  grid-area: 1 / 1;
+  place-items: center;
+  transition-property: opacity, scale, filter;
+  transition-duration: 300ms;
+  transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+}
+
+.sidebar-toggle-expand {
+  opacity: 0;
+  scale: 0.25;
+  filter: blur(4px);
+}
+
+.app-shell[data-sidebar-collapsed="true"] .sidebar-toggle {
+  right: 14px;
+}
+
+.app-shell[data-sidebar-collapsed="true"] .sidebar-toggle-collapse {
+  opacity: 0;
+  scale: 0.25;
+  filter: blur(4px);
+}
+
+.app-shell[data-sidebar-collapsed="true"] .sidebar-toggle-expand {
+  opacity: 1;
+  scale: 1;
+  filter: blur(0);
 }
 
 .course-summary {
@@ -632,10 +690,29 @@ svg {
   opacity: 0;
 }
 
+.app-shell[data-focus-mode="true"] .sidebar-toggle {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
 .course-sidebar {
   transition-property: transform, opacity, visibility;
   transition-duration: 220ms;
   transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+}
+
+@media (min-width: 901px) {
+  .app-shell[data-sidebar-collapsed="true"] {
+    grid-template-columns: 0 minmax(0, 1fr);
+  }
+
+  .app-shell[data-sidebar-collapsed="true"] .course-sidebar {
+    visibility: hidden;
+    transform: translateX(24px);
+    opacity: 0;
+    pointer-events: none;
+  }
 }
 
 @media (max-width: 900px) {
@@ -661,6 +738,10 @@ svg {
   .sidebar-close,
   .mobile-menu {
     display: grid;
+  }
+
+  .sidebar-toggle {
+    display: none;
   }
 
   .sidebar-scrim {

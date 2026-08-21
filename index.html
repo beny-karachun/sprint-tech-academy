@@ -11,7 +11,7 @@
 <body class="app-body">
   <a class="skip-link" href="#course-frame">דלגו לתוכן השיעור</a>
 
-  <div class="app-shell" data-sidebar-open="false">
+  <div class="app-shell" data-sidebar-open="false" data-sidebar-collapsed="false">
     <aside class="course-sidebar" id="course-sidebar" aria-label="תוכן הקורס">
       <div class="brand-row">
         <span class="brand-mark" aria-hidden="true">
@@ -122,6 +122,15 @@
         <button type="button" class="text-button" id="reset-progress">איפוס התקדמות</button>
       </div>
     </aside>
+
+    <button class="icon-button sidebar-toggle" id="sidebar-toggle" type="button" aria-label="סגירת סרגל פרקי הקורס" aria-controls="course-sidebar" aria-expanded="true">
+      <span class="sidebar-toggle-icon sidebar-toggle-collapse" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg>
+      </span>
+      <span class="sidebar-toggle-icon sidebar-toggle-expand" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg>
+      </span>
+    </button>
 
     <div class="sidebar-scrim" data-sidebar-close aria-hidden="true"></div>
 

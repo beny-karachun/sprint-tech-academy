@@ -435,6 +435,7 @@
   }
 
   function updatePathState() {
+    let activePathStep = null;
     elements.pathSteps.forEach((step) => {
       const lessonIndex = Number(step.dataset.lesson);
       const panel = step.dataset.panel;
@@ -447,6 +448,7 @@
       if (panel === 'summary') complete = progress.summaryViewed;
       step.classList.toggle('is-active', active);
       step.classList.toggle('is-complete', complete);
+      if (active) activePathStep = step;
       if (active) step.setAttribute('aria-current', isLesson ? 'step' : 'page');
       else step.removeAttribute('aria-current');
     });
@@ -471,6 +473,13 @@
     elements.labCount.textContent = `${progress.labMissions.length}/${labMissionIds.length}`;
     updateLabHint();
     if (elements.summaryLessons) renderSummary();
+    if (activePathStep) {
+      window.requestAnimationFrame(() => activePathStep.scrollIntoView({
+        behavior: 'smooth',
+        block: 'nearest',
+        inline: 'center'
+      }));
+    }
   }
 
   function renderQuiz() {

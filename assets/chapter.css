@@ -232,10 +232,13 @@ code,
 
 .learning-path {
   margin-top: 34px;
-  overflow: hidden;
+  overflow-x: auto;
+  overflow-y: hidden;
   border-radius: var(--radius-lg);
   background: rgba(255, 255, 255, 0.88);
   box-shadow: var(--shadow-card);
+  scroll-behavior: smooth;
+  scroll-snap-type: x proximity;
   scrollbar-width: none;
 }
 
@@ -245,7 +248,8 @@ code,
 
 .path-scroll {
   display: flex;
-  min-width: max-content;
+  width: max-content;
+  min-width: 100%;
   align-items: center;
   padding: 9px;
 }
@@ -253,7 +257,8 @@ code,
 .path-step {
   position: relative;
   display: flex;
-  min-width: 146px;
+  min-width: 124px;
+  flex: 1 1 124px;
   min-height: 64px;
   align-items: center;
   gap: 10px;
@@ -264,6 +269,7 @@ code,
   background: transparent;
   text-align: right;
   cursor: pointer;
+  scroll-snap-align: center;
   transition-property: color, background-color, box-shadow, scale;
   transition-duration: 160ms;
   transition-timing-function: ease-out;
@@ -339,9 +345,9 @@ code,
 }
 
 .path-line {
-  width: 24px;
+  width: 10px;
   height: 1px;
-  flex: 0 0 24px;
+  flex: 0 0 10px;
   background: #dbe2eb;
 }
 
