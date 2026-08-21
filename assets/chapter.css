@@ -248,8 +248,8 @@ code,
 
 .path-scroll {
   display: flex;
-  width: max-content;
-  min-width: 100%;
+  width: 100%;
+  min-width: 980px;
   align-items: center;
   padding: 9px;
 }
@@ -257,8 +257,8 @@ code,
 .path-step {
   position: relative;
   display: flex;
-  min-width: 124px;
-  flex: 1 1 124px;
+  min-width: 0;
+  flex: 1 1 0;
   min-height: 64px;
   align-items: center;
   gap: 10px;
@@ -333,14 +333,20 @@ code,
 }
 
 .path-step strong {
+  overflow: hidden;
+  max-width: 100%;
   font-size: 0.77rem;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .path-step small {
+  overflow: hidden;
+  max-width: 100%;
   margin-top: 4px;
   color: #7c899a;
   font-size: 0.64rem;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 

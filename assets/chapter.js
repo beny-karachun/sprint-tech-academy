@@ -797,7 +797,7 @@
 
   async function loadContent() {
     try {
-      const response = await fetch(contentPath);
+      const response = await fetch(contentPath, { cache: 'no-store' });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       content = await response.json();
       try {
