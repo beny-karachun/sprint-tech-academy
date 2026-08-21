@@ -2471,6 +2471,13 @@ code,
   accent-color: var(--azure);
 }
 
+.answer-copy {
+  min-width: 0;
+  flex: 1;
+  unicode-bidi: isolate;
+  text-align: start;
+}
+
 .question-card.is-graded .answer-option {
   cursor: default;
 }

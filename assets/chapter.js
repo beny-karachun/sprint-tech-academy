@@ -482,6 +482,17 @@
     }
   }
 
+  function quizAnswerMarkup(answer) {
+    const value = String(answer);
+    const plainText = value.replace(/<[^>]+>/g, '').trim();
+    const hasHebrew = /[\u0590-\u05ff]/.test(plainText);
+    const direction = hasHebrew ? 'rtl' : 'ltr';
+    const contentMarkup = !hasHebrew && !/<code\b/i.test(value)
+      ? `<code dir="ltr">${value}</code>`
+      : value;
+    return `<bdi class="answer-copy" dir="${direction}">${contentMarkup}</bdi>`;
+  }
+
   function renderQuiz() {
     elements.quizForm.innerHTML = content.quiz.map((item, questionIndex) => `
       <section class="question-card" data-question="${questionIndex}">
@@ -494,7 +505,7 @@
           ${item.answers.map((answer, answerIndex) => `
             <label class="answer-option">
               <input type="radio" name="question-${questionIndex}" value="${answerIndex}" aria-describedby="quiz-feedback-${questionIndex}">
-              <span>${answer}</span>
+              ${quizAnswerMarkup(answer)}
             </label>`).join('')}
         </fieldset>
         <div class="answer-feedback" id="quiz-feedback-${questionIndex}" role="status" aria-live="polite" hidden>
