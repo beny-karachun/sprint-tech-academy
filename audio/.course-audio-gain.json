@@ -8,22 +8,6 @@
   "startedAt": "2026-08-23T11:23:46.937636+00:00",
   "complete": true,
   "files": {
-    "audio/02-01-shell-intro.mp3": {
-      "beforeSha256": "d48af371add4db77b661e98e601f47237d13bd30c38a7025d201dbc11f8bc1c5",
-      "afterSha256": "7e5ec55af8d10f8c207774c0bf703553f38fb3bb711468f177805d873f96a10a"
-    },
-    "audio/02-02-command-structure.mp3": {
-      "beforeSha256": "60fce3fdfee65ddec71a3393ca816f0dde16a29981da67233093c4c677218d73",
-      "afterSha256": "d3a34c086953d49890060f75712490ae24cc8118f68a00b07f588ab07081ab17"
-    },
-    "audio/02-03-navigation.mp3": {
-      "beforeSha256": "eee1687707e065d6e60f2c49ffa6740b35f1c5ad8096b6ac9a262f838034301a",
-      "afterSha256": "6c42b25d06ad71ee613b187eb570dac7e447c9e6060fa4705ce9f6cf25b0914d"
-    },
-    "audio/02-04-pipes.mp3": {
-      "beforeSha256": "7f40e9375afe267d71a6cc0c83e1d888207e2885f4a76bf7450b8cb8c3e181d5",
-      "afterSha256": "04b365a54caed2b9174a5837e074cb79698f6a13d0c60e456698b8016b17797b"
-    },
     "audio/studio/chapter-02/02-01-20260821T105315604863Z-6de12df8-739.mp3": {
       "beforeSha256": "5e93b08fbb00e1bb3b0415f29794f13b768f02f831275d15a04dac173f35c52c",
       "afterSha256": "e2c806d712377aff090b2851ee6176faee4f2662bf66cb49d3dc2af4ac73d5dc"
@@ -172,10 +156,6 @@
   "sourceRevision": "gain-1.2-20260823",
   "sourceCompletedAt": "2026-08-23T11:12:03.259779+00:00",
   "sourceFiles": {
-    "audio/02-01-shell-intro.mp3": "d48af371add4db77b661e98e601f47237d13bd30c38a7025d201dbc11f8bc1c5",
-    "audio/02-02-command-structure.mp3": "60fce3fdfee65ddec71a3393ca816f0dde16a29981da67233093c4c677218d73",
-    "audio/02-03-navigation.mp3": "eee1687707e065d6e60f2c49ffa6740b35f1c5ad8096b6ac9a262f838034301a",
-    "audio/02-04-pipes.mp3": "7f40e9375afe267d71a6cc0c83e1d888207e2885f4a76bf7450b8cb8c3e181d5",
     "audio/studio/chapter-02/02-01-20260821T105315604863Z-6de12df8-739.mp3": "5e93b08fbb00e1bb3b0415f29794f13b768f02f831275d15a04dac173f35c52c",
     "audio/studio/chapter-02/02-01-20260821T110613464684Z-6de12df8-739.mp3": "5e93b08fbb00e1bb3b0415f29794f13b768f02f831275d15a04dac173f35c52c",
     "audio/studio/chapter-02/02-01-assembled-20260821T123543538003Z.mp3": "7c7ee309b29f8e0ab4cf8499db13e2d3963c162101325a995a7cdabcb4ad8d60",

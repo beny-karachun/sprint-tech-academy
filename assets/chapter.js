@@ -29,6 +29,7 @@
     complete: document.querySelector('#complete-lesson'),
     completeLabel: document.querySelector('#complete-label'),
     audio: document.querySelector('#lesson-audio'),
+    audioPlayer: document.querySelector('#audio-player'),
     audioToggle: document.querySelector('#audio-toggle'),
     audioSeek: document.querySelector('#audio-seek'),
     audioCurrent: document.querySelector('#audio-current'),
@@ -185,7 +186,7 @@
   function slideBrandMarkup() {
     return `
       <div class="slide-brand">
-        <img src="../assets/images/logo.png?v=20260823-4" alt="SPRINT Tech Academy — Skills That Work" decoding="async">
+        <img src="../assets/images/logo.png?v=20260823-5" alt="SPRINT Tech Academy — Skills That Work" decoding="async">
       </div>`;
   }
 
@@ -337,7 +338,7 @@
     elements.sceneNavigation.querySelectorAll('button').forEach((button) => {
       button.addEventListener('click', () => {
         const index = Number(button.dataset.scene);
-        elements.audio.currentTime = scenes[index].start;
+        if (content.lessons[currentLesson].audio) elements.audio.currentTime = scenes[index].start;
         renderScene(index, true);
       });
     });
@@ -382,8 +383,19 @@
     const lesson = content.lessons[currentLesson];
     resetAudio();
     currentScene = -1;
-    elements.audio.src = lesson.audio;
-    if (elements.audioSourceLabel) elements.audioSourceLabel.textContent = lesson.studioAudio ? 'הקלטת האולפן' : 'קריינות עברית';
+    const hasAudio = Boolean(lesson.audio);
+    if (hasAudio) {
+      elements.audio.src = lesson.audio;
+    } else {
+      elements.audio.removeAttribute('src');
+      elements.audio.load();
+    }
+    elements.audioPlayer.hidden = !hasAudio;
+    if (elements.audioSourceLabel) {
+      elements.audioSourceLabel.textContent = lesson.studioAudio
+        ? 'הקלטת האולפן'
+        : 'טרם פורסמה הקלטה';
+    }
     elements.lessonCount.textContent = `שיעור ${currentLesson + 1} מתוך ${content.lessons.length}`;
     renderSceneNavigation();
     renderScene(0, true);
@@ -951,7 +963,7 @@
           });
         }
       } catch {
-        // A missing overrides file means the chapter keeps its original narration.
+        // A missing overrides file leaves lessons without published audio silent.
       }
       renderLesson(0);
       renderQuiz();

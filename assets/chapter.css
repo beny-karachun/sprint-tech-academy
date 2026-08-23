@@ -1639,6 +1639,10 @@ code,
   padding: 10px 8px 0;
 }
 
+.audio-player[hidden] {
+  display: none;
+}
+
 .play-button {
   position: relative;
   display: grid;

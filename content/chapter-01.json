@@ -7,7 +7,7 @@
       "type": "תמונה גדולה",
       "title": "מהו Linux — ומה הוא לא",
       "summary": "Linux הוא ליבת מערכת הפעלה. ההפצה מוסיפה סביבה, כלי מערכת, מנהל חבילות ועדכונים והופכת את הליבה למערכת שאפשר להתקין ולעבוד בה.",
-      "audio": "../audio/01-01-linux-ecosystem.mp3?v=gain-1.51071-20260823",
+      "audio": null,
       "visual": "linux-ecosystem",
       "scenes": [
         {
@@ -146,7 +146,7 @@
       "type": "בחירת הפצה",
       "title": "הפצות, גרסאות וארכיטקטורות",
       "summary": "לבחירה טובה צריך להתאים את ההפצה למטרה, לבחור ערוץ תמיכה יציב ולהוריד image שמתאים לארכיטקטורת המעבד.",
-      "audio": "../audio/01-02-distributions-architecture.mp3?v=gain-1.51071-20260823",
+      "audio": null,
       "visual": "distribution-map",
       "scenes": [
         {
@@ -278,7 +278,7 @@
       "type": "תכנון סביבת עבודה",
       "title": "איך כדאי להריץ Linux",
       "summary": "למתחילים עדיפה סביבה מבודדת והפיכה: WSL2 ב־Windows, Multipass ב־macOS או VM. התקנה ישירה ו־dual boot דורשות גיבוי ותכנון מחיצות.",
-      "audio": "../audio/01-03-choose-environment.mp3?v=gain-1.51071-20260823",
+      "audio": null,
       "visual": "environment-choice",
       "scenes": [
         {
@@ -411,7 +411,7 @@
       "type": "התקנה ב־Windows",
       "title": "Ubuntu על Windows עם WSL2",
       "summary": "WSL2 מתקינה ליבת Linux והפצת Ubuntu בתוך Windows. ההתקנה מתחילה ב־PowerShell כמנהל ומסתיימת ביצירת משתמש Linux נפרד ואימות גרסת WSL.",
-      "audio": "../audio/01-04-windows-wsl.mp3?v=gain-1.51071-20260823",
+      "audio": null,
       "visual": "wsl-install",
       "scenes": [
         {
@@ -570,7 +570,7 @@
       "type": "התקנה ב־macOS",
       "title": "Ubuntu על macOS עם Multipass",
       "summary": "Multipass של Canonical יוצר מכונות Ubuntu קלות על Intel ועל Apple Silicon, עם פקודות פשוטות ליצירה, כניסה, עצירה ושחזור.",
-      "audio": "../audio/01-05-macos-multipass.mp3?v=gain-1.51071-20260823",
+      "audio": null,
       "visual": "multipass-install",
       "scenes": [
         {
@@ -716,7 +716,7 @@
       "type": "מכונה וירטואלית",
       "title": "התקנת Ubuntu מ־ISO בתוך VM",
       "summary": "VM מדמה מחשב מלא. מחברים ISO לכונן הווירטואלי, מתקינים אל דיסק וירטואלי בלבד, מאתחלים ושומרים snapshot נקי לפני התרגול.",
-      "audio": "../audio/01-06-virtual-machine.mp3?v=gain-1.51071-20260823",
+      "audio": null,
       "visual": "vm-install",
       "scenes": [
         {
@@ -857,7 +857,7 @@
       "type": "התקנה פיזית",
       "title": "USB, ‏Try Ubuntu ו־dual boot בטוח",
       "summary": "התקנה על מחשב אמיתי מתחילה בגיבוי ובדיקת image, ממשיכה דרך USB ומצב ניסיון, ומגיעה למסך המחיצות רק כשמבינים בדיוק איזה דיסק ואיזו אפשרות נבחרו.",
-      "audio": "../audio/01-07-physical-install.mp3?v=gain-1.51071-20260823",
+      "audio": null,
       "visual": "physical-install",
       "scenes": [
         {
@@ -1021,7 +1021,7 @@
       "type": "אימות ותחזוקה",
       "title": "הפעלה ראשונה: עדכון, בדיקה ופתרון תקלות",
       "summary": "סביבה מוכנה היא סביבה שאפשר לזהות, לעדכן, למדוד ולחבר לרשת. רצף בדיקות קבוע הופך תקלה עמומה לבעיה ממוקדת.",
-      "audio": "../audio/01-08-first-boot-validation.mp3?v=gain-1.51071-20260823",
+      "audio": null,
       "visual": "first-boot",
       "scenes": [
         {

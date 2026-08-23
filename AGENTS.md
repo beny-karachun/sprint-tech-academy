@@ -9,7 +9,8 @@ These instructions are authoritative for future work in this repository. Apply t
 - The experience is one course website/shell, with a separate HTML file for every chapter under `chapters/`.
 - A lesson must never be only an audio file over one static slide. Use multiple live slides per lesson: animated diagrams, terminal typing, real commands and output, comparisons, flows, and code demonstrations.
 - Slides and interactive courseware are the primary visual format. Do not assume a talking-head video or AI avatar is required.
-- The preferred production workflow is the instructor recording their own voice per slide. A built-in Hebrew voice may remain only as a pilot/fallback until instructor recordings are published. Do not steer the project back toward voice cloning unless the user explicitly reopens that decision.
+- The production workflow is the instructor recording their own voice per slide in the studio. Do not add synthetic, cloned, cloud-TTS, or robotic fallback narration unless the user explicitly reopens that decision.
+- When instructor audio is not yet available, show that no recording has been published and keep the lesson silent until per-scene recordings are published from the studio.
 
 ## Repository architecture
 
@@ -49,7 +50,7 @@ These instructions are authoritative for future work in this repository. Apply t
 - Avoid one recording for an entire lesson. The studio workflow is one recording/take per slide.
 - The teleprompter must include a speed slider so the instructor controls reading pace.
 - Scene timing is derived from published recordings. Assemble the per-scene audio into the relevant lesson track and update the scene start times from actual durations.
-- Published instructor audio must override the fallback Hebrew audio in the learner player. Verify the learner page actually plays the selected recording.
+- Published instructor audio must become the learner player's soundtrack. Verify the learner page actually plays the selected recording and remains silent when no studio recording is published.
 - When audio paths cross filesystems/devices, copy media into the project rather than relying on links that can fail with cross-device errors.
 
 ## Studio requirements
@@ -85,7 +86,7 @@ These instructions are authoritative for future work in this repository. Apply t
 
 - Apply a 1.2x amplitude gain (20%, approximately +1.58 dB) plus an additional +2 dB to all audible course recordings, current and future. The total target is approximately +3.58 dB or 1.5107x relative to the raw source.
 - Apply the gain exactly once. The canonical stage is the DeepFilterNet-cleaned output; publishing must honor its gain metadata and must only add the gain when it receives an older/unmarked clean file.
-- Keep raw browser recordings unchanged as archival masters. The cleaned preview, downloaded clean file, published per-scene MP3, assembled lesson track, and generated fallback narration must all carry the 1.5107x total gain.
+- Keep raw browser recordings unchanged as archival masters. The cleaned preview, downloaded clean file, published per-scene MP3, and assembled lesson track must all carry the 1.5107x total gain.
 - On studio startup, migrate legacy cleaned blobs in IndexedDB that do not have matching gain metadata through the local gain endpoint; apply only the missing ratio (for example, +2 dB to a blob already marked 1.2x) and keep raw blobs untouched.
 - Follow the gain with the shared look-ahead limiter capped at -1 dBFS so hot peaks cannot clip. Do not use automatic normalization that changes the rest of the recording.
 - Never add gain while concatenating scene recordings that already carry it; assembled lessons must not be boosted twice.

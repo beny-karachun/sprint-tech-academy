@@ -49,7 +49,10 @@ async function chapterSnapshot() {
       missionCount: doc.querySelectorAll('[data-mission]').length,
       quizCount: doc.querySelectorAll('.question-card').length,
       summaryPresent: Boolean(doc.querySelector('#summary-panel')),
-      logoPresent: Boolean(doc.querySelector('.slide-brand img'))
+      logoPresent: Boolean(doc.querySelector('.slide-brand img')),
+      audioSource: doc.querySelector('#lesson-audio')?.getAttribute('src') || null,
+      audioPlayerHidden: doc.querySelector('#audio-player')?.hidden,
+      audioSourceLabel: doc.querySelector('#audio-source-label')?.textContent
     };
   })()`);
 }
@@ -93,7 +96,15 @@ async function verifyAudioSceneSync(sceneIndex, expectedType, expectedCommand) {
         audio.addEventListener('error', () => reject(new Error('Audio metadata did not load')), { once: true });
       });
     }
-    audio.currentTime = starts[${sceneIndex}] + 0.1;
+    const targetTime = starts[${sceneIndex}] + 0.1;
+    await new Promise((resolve) => {
+      const timeout = frame.contentWindow.setTimeout(resolve, 1000);
+      audio.addEventListener('seeked', () => {
+        frame.contentWindow.clearTimeout(timeout);
+        resolve();
+      }, { once: true });
+      audio.currentTime = targetTime;
+    });
     audio.dispatchEvent(new frame.contentWindow.Event('timeupdate'));
     return {
       type: doc.querySelector('#lesson-visual').dataset.sceneType,
@@ -187,12 +198,14 @@ if (chapter01Initial.title !== 'מהו Linux — ומה הוא לא'
   || chapter01Initial.missionCount !== 16
   || chapter01Initial.quizCount !== 16
   || !chapter01Initial.summaryPresent
-  || !chapter01Initial.logoPresent) {
+  || !chapter01Initial.logoPresent
+  || chapter01Initial.audioSource !== null
+  || !chapter01Initial.audioPlayerHidden
+  || chapter01Initial.audioSourceLabel !== 'טרם פורסמה הקלטה') {
   throw new Error(`Chapter 01 initial state failed: ${JSON.stringify(chapter01Initial)}`);
 }
 
 const chapter01Scene = await verifySceneNavigation(4, 'terminal', 'uname -s');
-const chapter01AudioSync = await verifyAudioSceneSync(4, 'terminal', 'uname -s');
 const chapter01Result = await completeChapter({
   lessonCount: 8,
   storageKey: 'sprint-linux-progress-chapter-01',
@@ -214,7 +227,10 @@ if (chapter02Initial.title !== 'מהו Shell?'
   || chapter02Initial.sceneCount !== 6
   || chapter02Initial.initialSceneType !== 'title'
   || chapter02Initial.missionCount !== 16
-  || chapter02Initial.quizCount !== 16) {
+  || chapter02Initial.quizCount !== 16
+  || chapter02Initial.audioPlayerHidden
+  || !chapter02Initial.audioSource?.includes('/audio/studio/')
+  || chapter02Initial.audioSourceLabel !== 'הקלטת האולפן') {
   throw new Error(`Chapter 02 initial state failed after navigation: ${JSON.stringify(chapter02Initial)}`);
 }
 
@@ -234,7 +250,7 @@ const chapter02Result = await completeChapter({
 assertChapterResult(chapter02Result, '100%');
 
 console.log(JSON.stringify({
-  chapter01: { initial: chapter01Initial, scene: chapter01Scene, audioSync: chapter01AudioSync, result: chapter01Result },
+  chapter01: { initial: chapter01Initial, scene: chapter01Scene, result: chapter01Result },
   chapter02: { initial: chapter02Initial, scene: chapter02Scene, audioSync: chapter02AudioSync, result: chapter02Result }
 }, null, 2));
 socket.close();
