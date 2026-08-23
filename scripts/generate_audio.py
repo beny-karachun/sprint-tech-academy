@@ -3,9 +3,15 @@
 
 import asyncio
 import json
+import os
 from pathlib import Path
+import subprocess
+import tempfile
+from urllib.parse import unquote, urlsplit
 
 import edge_tts
+
+from audio_gain import COURSE_AUDIO_FILTER, COURSE_AUDIO_GAIN
 
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -16,12 +22,38 @@ RATE = "-4%"
 
 
 async def generate_lesson(lesson: dict) -> None:
-    destination = ROOT / "chapters" / lesson["audio"]
+    audio_path = unquote(urlsplit(lesson["audio"]).path)
+    destination = ROOT / "chapters" / audio_path
     destination = destination.resolve()
     destination.parent.mkdir(parents=True, exist_ok=True)
-    communicate = edge_tts.Communicate(lesson["transcript"], VOICE, rate=RATE)
-    await communicate.save(str(destination))
-    print(f"generated {destination.relative_to(ROOT)}")
+    with tempfile.TemporaryDirectory(prefix="sprint-tts-", dir=destination.parent) as temporary_directory:
+        raw_path = Path(temporary_directory) / "raw.mp3"
+        processed_path = Path(temporary_directory) / destination.name
+        communicate = edge_tts.Communicate(lesson["transcript"], VOICE, rate=RATE)
+        await communicate.save(str(raw_path))
+        subprocess.run(
+            [
+                "ffmpeg",
+                "-y",
+                "-hide_banner",
+                "-loglevel",
+                "error",
+                "-i",
+                str(raw_path),
+                "-vn",
+                "-af",
+                COURSE_AUDIO_FILTER,
+                "-c:a",
+                "libmp3lame",
+                "-b:a",
+                "192k",
+                str(processed_path),
+            ],
+            cwd=ROOT,
+            check=True,
+        )
+        os.replace(processed_path, destination)
+    print(f"generated {destination.relative_to(ROOT)} with {COURSE_AUDIO_GAIN:.1f}x gain")
 
 
 async def main() -> None:

@@ -174,7 +174,7 @@
   function slideBrandMarkup() {
     return `
       <div class="slide-brand">
-        <img src="../assets/images/logo.png?v=20260821-6" alt="SPRINT Tech Academy — Skills That Work" decoding="async">
+        <img src="../assets/images/logo.png?v=20260823-2" alt="SPRINT Tech Academy — Skills That Work" decoding="async">
       </div>`;
   }
 
@@ -860,7 +860,9 @@
                 scene.start = Number(published.sceneStarts[index]) || 0;
               });
             }
-            lesson.audio = new URL(published.audio, overridesResponse.url).href;
+            const publishedAudioUrl = new URL(published.audio, overridesResponse.url);
+            if (overrides.audioRevision) publishedAudioUrl.searchParams.set('audioRevision', overrides.audioRevision);
+            lesson.audio = publishedAudioUrl.href;
             lesson.studioAudio = published;
           });
         }

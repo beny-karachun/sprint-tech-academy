@@ -88,6 +88,10 @@
     denoiseAvailable: false,
     denoiseStrength: 'balanced',
     courseAudioAvailable: false,
+    courseAudioGain: 1.510710494,
+    courseAudioGainDb: 3.58,
+    courseAudioRevision: '',
+    gainMigrationRunning: false,
     takeLibrary: [],
     libraryMediaUrls: [],
     libraryView: 'folders',
@@ -204,6 +208,60 @@
       });
       request.addEventListener('error', () => reject(request.error || new Error('קריאת ספריית ההקלטות נכשלה')));
     });
+  }
+
+  async function migrateLegacyCleanGains() {
+    if (!state.courseAudioAvailable || state.gainMigrationRunning) return;
+    state.gainMigrationRunning = true;
+    let migrated = 0;
+    let failed = 0;
+    try {
+      const records = await getStoredTakes();
+      const legacyRecords = records.filter((record) =>
+        record.cleanBlob && Math.abs((Number(record.cleanGain) || 0) - state.courseAudioGain) > 0.0001
+      );
+      if (!legacyRecords.length) return;
+
+      showToast(`מעדכן ${legacyRecords.length} הקלטות נקיות ישנות לעוצמה החדשה…`);
+      for (const record of legacyRecords) {
+        try {
+          const migrationHeaders = {
+            'Content-Type': record.cleanBlob.type || 'application/octet-stream',
+            'X-Capture-Mode': record.captureMode || (record.cleanBlob.type.startsWith('video/') ? 'camera' : 'audio'),
+            'X-Lesson-Id': record.lessonId || 'lesson'
+          };
+          if (Number(record.cleanGain) > 0) migrationHeaders['X-Audio-Gain-Applied'] = String(record.cleanGain);
+          const response = await fetch('/api/audio-gain', {
+            method: 'POST',
+            headers: migrationHeaders,
+            body: record.cleanBlob
+          });
+          if (!response.ok) {
+            const detail = await response.json().catch(() => ({ error: `HTTP ${response.status}` }));
+            throw new Error(detail.error || `HTTP ${response.status}`);
+          }
+
+          const updatedBlob = await response.blob();
+          const updatedGain = Number(response.headers.get('X-Audio-Gain')) || state.courseAudioGain;
+          const latestRecord = await getStoredTake(record.id);
+          if (!latestRecord?.cleanBlob || latestRecord.cleanedAt !== record.cleanedAt) continue;
+          latestRecord.cleanBlob = updatedBlob;
+          latestRecord.cleanGain = updatedGain;
+          latestRecord.gainAppliedAt = new Date().toISOString();
+          await putStoredTake(latestRecord);
+          migrated += 1;
+        } catch {
+          failed += 1;
+        }
+      }
+      await refreshTakeLibrary();
+      if (migrated) showToast(`${migrated} הקלטות נקיות ישנות עודכנו ל־‎+${state.courseAudioGainDb.toFixed(2)} dB`);
+      if (!migrated && failed) showToast('עדכון עוצמת ההקלטות הישנות נכשל — הפעילו מחדש את שרת האולפן');
+    } catch (error) {
+      showToast(`עדכון ההקלטות הישנות נכשל: ${error.message || error}`);
+    } finally {
+      state.gainMigrationRunning = false;
+    }
   }
 
   async function deleteStoredTake(id) {
@@ -846,6 +904,7 @@
     if (publishedAudio?.audioUrl || lesson.audio) {
       const baseUrl = currentPreviewUrl() || new URL(currentChapter().contentUrl, window.location.href).href;
       const audioUrl = new URL(publishedAudio?.audioUrl || lesson.audio, baseUrl);
+      if (state.courseAudioRevision) audioUrl.searchParams.set('audioRevision', state.courseAudioRevision);
       elements.timingSource.src = audioUrl.href;
       elements.timingSource.load();
     } else {
@@ -1228,7 +1287,8 @@
       rawMimeType: blob.type,
       cleanBlob: null,
       cleanFilename: '',
-      cleanStrength: ''
+      cleanStrength: '',
+      cleanGain: null
     };
 
     try {
@@ -1315,6 +1375,7 @@
 
       const cleanBlob = await response.blob();
       const cleanFilename = response.headers.get('X-Output-Filename') || `${takeContext.lessonId}-clean.${takeContext.captureMode === 'audio' ? 'mp3' : 'webm'}`;
+      const cleanGain = Number(response.headers.get('X-Audio-Gain')) || null;
       if (takeContext.id) {
         try {
           const storedRecord = await getStoredTake(takeContext.id);
@@ -1322,6 +1383,7 @@
             storedRecord.cleanBlob = cleanBlob;
             storedRecord.cleanFilename = cleanFilename;
             storedRecord.cleanStrength = takeContext.strength;
+            storedRecord.cleanGain = cleanGain;
             storedRecord.cleanedAt = new Date().toISOString();
             await putStoredTake(storedRecord);
             await refreshTakeLibrary();
@@ -1344,7 +1406,7 @@
       elements.downloadClean.download = state.cleanedFilename;
       elements.cleanResult.hidden = false;
       elements.publishClean.disabled = !state.courseAudioAvailable;
-      elements.denoiseStatus.textContent = `הניקוי ${automatic ? 'האוטומטי ' : ''}הסתיים · עוצמה ${strengthLabel}`;
+      elements.denoiseStatus.textContent = `הניקוי ${automatic ? 'האוטומטי ' : ''}הסתיים · עוצמה ${strengthLabel} · קול +${state.courseAudioGainDb.toFixed(2)} dB`;
       showToast(automatic ? 'הניקוי האוטומטי הסתיים — הגרסה הנקייה מוכנה' : 'הניקוי הסתיים — הגרסה הנקייה מוכנה');
       elements.cleanResult.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     } catch (error) {
@@ -1492,6 +1554,7 @@
         'X-Take-Id': encodeURIComponent(record.id),
         'X-Source-Variant': 'clean'
       };
+      if (Number(record.cleanGain) > 0) headers['X-Audio-Gain-Applied'] = String(record.cleanGain);
       if (isSceneRecording) {
         headers['X-Scene-Index'] = String(record.sceneIndex);
         headers['X-Scene-Count'] = String(record.sceneCount || catalogLesson(chapterId, record.lessonId)?.sceneCount || 1);
@@ -1658,7 +1721,10 @@
       const catalog = await response.json();
       if (!Array.isArray(catalog.chapters) || !catalog.chapters.length) throw new Error('לא נמצאו קובצי פרקים בתיקיית content');
       state.courseAudioAvailable = catalog.capabilities?.publishAudio === true
-        && Number(catalog.capabilities?.courseAudioApiVersion) >= 3;
+        && Number(catalog.capabilities?.courseAudioApiVersion) >= 5;
+      state.courseAudioGain = Number(catalog.capabilities?.audioGain) || 1.510710494;
+      state.courseAudioGainDb = Number(catalog.capabilities?.audioGainDb) || 3.58;
+      state.courseAudioRevision = String(catalog.capabilities?.audioRevision || '');
       state.catalog = catalog.chapters;
       elements.chapterSelect.replaceChildren(...state.catalog.map((chapter, chapterIndex) => {
         const option = document.createElement('option');
@@ -1674,6 +1740,7 @@
       checkDenoiseEngine();
       setStatus('idle', 'מוכן לטייק חדש');
       await refreshTakeLibrary();
+      void migrateLegacyCleanGains();
       if (catalog.errors?.length) showToast(`${catalog.errors.length} קובצי תוכן לא נטענו — בדקו את מבנה ה־JSON`);
     } catch (error) {
       elements.chapterSelect.replaceChildren();

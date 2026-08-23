@@ -17,6 +17,14 @@ from http import HTTPStatus
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, quote, unquote, urlsplit
 
+from audio_gain import (
+    COURSE_AUDIO_FILTER,
+    COURSE_AUDIO_GAIN,
+    COURSE_AUDIO_GAIN_DB,
+    COURSE_AUDIO_REVISION,
+    adjustment_filter,
+)
+
 
 ROOT = Path(__file__).resolve().parent.parent
 DEEP_FILTER = ROOT / "tools" / "deepfilter" / "deep-filter"
@@ -90,7 +98,13 @@ def audio_override_key(chapter_id: str, lesson_id: str) -> str:
 
 
 def load_audio_overrides() -> dict:
-    empty = {"version": 1, "lessons": {}}
+    empty = {
+        "version": 1,
+        "audioGain": COURSE_AUDIO_GAIN,
+        "audioGainDb": COURSE_AUDIO_GAIN_DB,
+        "audioRevision": COURSE_AUDIO_REVISION,
+        "lessons": {},
+    }
     if not AUDIO_OVERRIDES.is_file():
         return empty
     try:
@@ -100,6 +114,9 @@ def load_audio_overrides() -> dict:
     if not isinstance(payload, dict) or not isinstance(payload.get("lessons"), dict):
         return empty
     payload["version"] = 1
+    payload["audioGain"] = COURSE_AUDIO_GAIN
+    payload["audioGainDb"] = COURSE_AUDIO_GAIN_DB
+    payload["audioRevision"] = COURSE_AUDIO_REVISION
     return payload
 
 
@@ -215,10 +232,17 @@ def assemble_scene_audio(entry: dict, output_directory: Path, safe_lesson_id: st
 def build_course_catalog() -> dict:
     content_directory = ROOT / "content"
     previews = discover_chapter_previews()
-    audio_overrides = load_audio_overrides().get("lessons", {})
+    audio_override_payload = load_audio_overrides()
+    audio_overrides = audio_override_payload.get("lessons", {})
     chapters: list[dict] = []
     errors: list[dict] = []
-    capabilities = {"publishAudio": bool(FFMPEG and FFPROBE), "courseAudioApiVersion": 3}
+    capabilities = {
+        "publishAudio": bool(FFMPEG and FFPROBE),
+        "courseAudioApiVersion": 5,
+        "audioGain": COURSE_AUDIO_GAIN,
+        "audioGainDb": COURSE_AUDIO_GAIN_DB,
+        "audioRevision": audio_override_payload.get("audioRevision", COURSE_AUDIO_REVISION),
+    }
 
     if not content_directory.is_dir():
         return {
@@ -309,6 +333,8 @@ class StudioHandler(SimpleHTTPRequestHandler):
                     "engine": "DeepFilterNet3",
                     "version": "0.5.6",
                     "local": True,
+                    "audioGain": COURSE_AUDIO_GAIN,
+                    "audioGainDb": COURSE_AUDIO_GAIN_DB,
                     "ffmpeg": bool(FFMPEG),
                     "binary": DEEP_FILTER.is_file(),
                 }
@@ -372,6 +398,7 @@ class StudioHandler(SimpleHTTPRequestHandler):
         lesson_id = unquote(self.headers.get("X-Lesson-Id", "").strip())
         take_id = unquote(self.headers.get("X-Take-Id", "take").strip())
         source_variant = self.headers.get("X-Source-Variant", "source").strip()
+        incoming_gain = self.headers.get("X-Audio-Gain-Applied")
         lesson_metadata = self.catalog_lesson(chapter_id, lesson_id) if chapter_id and lesson_id else None
         if not lesson_metadata:
             self.send_json({"error": "The selected chapter or lesson does not exist."}, HTTPStatus.BAD_REQUEST)
@@ -412,6 +439,8 @@ class StudioHandler(SimpleHTTPRequestHandler):
             source_path = temp_dir / "recording.media"
             converted_path = temp_dir / filename
             self.receive_upload(source_path, content_length)
+            required_filter = adjustment_filter(incoming_gain)
+            gain_filter = ["-af", required_filter] if required_filter else []
             run_command(
                 [
                     FFMPEG,
@@ -422,6 +451,7 @@ class StudioHandler(SimpleHTTPRequestHandler):
                     "-i",
                     str(source_path),
                     "-vn",
+                    *gain_filter,
                     "-ac",
                     "1",
                     "-ar",
@@ -455,6 +485,7 @@ class StudioHandler(SimpleHTTPRequestHandler):
                         "index": scene_index,
                         "takeId": take_id,
                         "source": source_variant,
+                        "audioGain": COURSE_AUDIO_GAIN,
                         "audio": f"../{output_path.relative_to(ROOT).as_posix()}",
                         "audioUrl": project_url(output_path),
                         "duration": duration,
@@ -467,6 +498,7 @@ class StudioHandler(SimpleHTTPRequestHandler):
                     if existing["complete"]:
                         existing.update(assemble_scene_audio(existing, output_directory, safe_lesson_id, timestamp, temp_dir))
                         existing["source"] = "clean"
+                        existing["audioGain"] = COURSE_AUDIO_GAIN
                     published = existing
                 else:
                     published = {
@@ -474,6 +506,7 @@ class StudioHandler(SimpleHTTPRequestHandler):
                         "lessonId": lesson_id,
                         "takeId": take_id,
                         "source": source_variant,
+                        "audioGain": COURSE_AUDIO_GAIN,
                         "audio": f"../{output_path.relative_to(ROOT).as_posix()}",
                         "audioUrl": project_url(output_path),
                         "duration": duration,
@@ -488,6 +521,98 @@ class StudioHandler(SimpleHTTPRequestHandler):
             self.send_json({"error": str(error)}, HTTPStatus.INTERNAL_SERVER_ERROR)
         finally:
             staged_output_path.unlink(missing_ok=True)
+            shutil.rmtree(temp_dir, ignore_errors=True)
+
+    def apply_audio_gain_upload(self) -> None:
+        if not FFMPEG:
+            self.send_json({"error": "ffmpeg is required to apply course audio gain."}, HTTPStatus.SERVICE_UNAVAILABLE)
+            return
+
+        content_length = self.request_content_length()
+        if content_length <= 0:
+            self.send_json({"error": "No recording was received."}, HTTPStatus.BAD_REQUEST)
+            return
+        if content_length > MAX_UPLOAD_BYTES:
+            self.send_json({"error": "Recording exceeds the 750 MB local limit."}, HTTPStatus.REQUEST_ENTITY_TOO_LARGE)
+            return
+
+        capture_mode = self.headers.get("X-Capture-Mode", "audio")
+        lesson_id = self.headers.get("X-Lesson-Id", "lesson")
+        incoming_gain = self.headers.get("X-Audio-Gain-Applied")
+        required_filter = adjustment_filter(incoming_gain)
+        gain_filter = ["-af", required_filter] if required_filter else []
+        safe_lesson_id = safe_identifier(lesson_id, "lesson")
+        has_video = capture_mode in {"camera", "screen"}
+        temp_dir = Path(tempfile.mkdtemp(prefix="sprint-audio-gain-"))
+
+        try:
+            source_path = temp_dir / "source.media"
+            self.receive_upload(source_path, content_length)
+            if has_video:
+                output_path = temp_dir / f"{safe_lesson_id}-clean.webm"
+                run_command(
+                    [
+                        FFMPEG,
+                        "-y",
+                        "-hide_banner",
+                        "-loglevel",
+                        "error",
+                        "-i",
+                        str(source_path),
+                        "-map",
+                        "0:v:0",
+                        "-map",
+                        "0:a:0",
+                        *gain_filter,
+                        "-c:v",
+                        "copy",
+                        "-c:a",
+                        "libopus",
+                        "-b:a",
+                        "192k",
+                        "-shortest",
+                        str(output_path),
+                    ]
+                )
+                content_type = "video/webm"
+            else:
+                output_path = temp_dir / f"{safe_lesson_id}-clean.mp3"
+                run_command(
+                    [
+                        FFMPEG,
+                        "-y",
+                        "-hide_banner",
+                        "-loglevel",
+                        "error",
+                        "-i",
+                        str(source_path),
+                        "-vn",
+                        *gain_filter,
+                        "-c:a",
+                        "libmp3lame",
+                        "-b:a",
+                        "192k",
+                        str(output_path),
+                    ]
+                )
+                content_type = "audio/mpeg"
+
+            file_size = output_path.stat().st_size
+            self.send_response(HTTPStatus.OK)
+            self.send_header("Content-Type", content_type)
+            self.send_header("Content-Length", str(file_size))
+            self.send_header("X-Audio-Gain", str(COURSE_AUDIO_GAIN))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            with output_path.open("rb") as source:
+                shutil.copyfileobj(source, self.wfile, length=1024 * 1024)
+        except subprocess.TimeoutExpired:
+            self.send_json({"error": "Audio gain processing timed out."}, HTTPStatus.GATEWAY_TIMEOUT)
+        except (BrokenPipeError, ConnectionResetError):
+            pass
+        except Exception as error:
+            self.send_json({"error": str(error)}, HTTPStatus.INTERNAL_SERVER_ERROR)
+        finally:
             shutil.rmtree(temp_dir, ignore_errors=True)
 
     def do_DELETE(self) -> None:
@@ -547,6 +672,9 @@ class StudioHandler(SimpleHTTPRequestHandler):
         request_path = urlsplit(self.path).path
         if request_path == "/api/course-audio":
             self.publish_course_audio()
+            return
+        if request_path == "/api/audio-gain":
+            self.apply_audio_gain_upload()
             return
         if request_path != "/api/denoise":
             self.send_json({"error": "Not found"}, HTTPStatus.NOT_FOUND)
@@ -638,6 +766,8 @@ class StudioHandler(SimpleHTTPRequestHandler):
                         "0:v:0",
                         "-map",
                         "1:a:0",
+                        "-af",
+                        COURSE_AUDIO_FILTER,
                         "-c:v",
                         "copy",
                         "-c:a",
@@ -660,6 +790,8 @@ class StudioHandler(SimpleHTTPRequestHandler):
                         "error",
                         "-i",
                         str(enhanced_wav),
+                        "-af",
+                        COURSE_AUDIO_FILTER,
                         "-c:a",
                         "libmp3lame",
                         "-b:a",
@@ -677,6 +809,7 @@ class StudioHandler(SimpleHTTPRequestHandler):
             self.send_header("X-Output-Filename", output_path.name)
             self.send_header("X-Denoise-Engine", "DeepFilterNet3")
             self.send_header("X-Denoise-Strength", strength_name)
+            self.send_header("X-Audio-Gain", str(COURSE_AUDIO_GAIN))
             self.send_header("Cache-Control", "no-store")
             self.end_headers()
             with output_path.open("rb") as source:

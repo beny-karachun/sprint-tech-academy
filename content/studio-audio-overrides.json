@@ -1,5 +1,8 @@
 {
   "version": 1,
+  "audioGain": 1.510710494,
+  "audioGainDb": 3.583624921,
+  "audioRevision": "gain-1.51071-20260823",
   "lessons": {
     "chapter-02::02-01": {
       "chapterId": "chapter-02",

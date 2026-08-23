@@ -81,6 +81,16 @@ These instructions are authoritative for future work in this repository. Apply t
 - Browser/WebRTC real-time noise cancellation is optional and separate. Keep it off by default when preserving a clean source for DeepFilterNet is preferable.
 - The default audio-cleaning workflow must remain local; do not upload recordings to an external service without explicit approval.
 
+## Audio gain and loudness
+
+- Apply a 1.2x amplitude gain (20%, approximately +1.58 dB) plus an additional +2 dB to all audible course recordings, current and future. The total target is approximately +3.58 dB or 1.5107x relative to the raw source.
+- Apply the gain exactly once. The canonical stage is the DeepFilterNet-cleaned output; publishing must honor its gain metadata and must only add the gain when it receives an older/unmarked clean file.
+- Keep raw browser recordings unchanged as archival masters. The cleaned preview, downloaded clean file, published per-scene MP3, assembled lesson track, and generated fallback narration must all carry the 1.5107x total gain.
+- On studio startup, migrate legacy cleaned blobs in IndexedDB that do not have matching gain metadata through the local gain endpoint; apply only the missing ratio (for example, +2 dB to a blob already marked 1.2x) and keep raw blobs untouched.
+- Follow the gain with the shared look-ahead limiter capped at -1 dBFS so hot peaks cannot clip. Do not use automatic normalization that changes the rest of the recording.
+- Never add gain while concatenating scene recordings that already carry it; assembled lessons must not be boosted twice.
+- Use the shared constants in `scripts/audio_gain.py`. If the gain policy changes, update the audio revision/cache-buster and migrate existing audio through an explicit, restart-safe process.
+
 ## Labs and practice
 
 - Every chapter needs substantial hands-on practice, not a token exercise.

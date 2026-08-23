@@ -7,7 +7,7 @@
       "type": "רעיון מרכזי",
       "title": "מהו Shell?",
       "summary": "ה־Shell הוא המתווך הטקסטואלי בינינו לבין מערכת ההפעלה. אנחנו כותבים בקשה, והוא מפרש ומעביר אותה לביצוע.",
-      "audio": "../audio/02-01-shell-intro.mp3",
+      "audio": "../audio/02-01-shell-intro.mp3?v=gain-1.51071-20260823",
       "visual": "shell",
       "scenes": [
         {
@@ -102,7 +102,7 @@
       "type": "מבנה פקודה",
       "title": "Command, option, argument",
       "summary": "רוב פקודות Linux בנויות משלושה חלקים צפויים: שם הפקודה, אפשרויות שמשנות את אופן הפעולה, וארגומנט שעליו עובדים.",
-      "audio": "../audio/02-02-command-structure.mp3",
+      "audio": "../audio/02-02-command-structure.mp3?v=gain-1.51071-20260823",
       "visual": "syntax",
       "scenes": [
         {
@@ -193,7 +193,7 @@
       "type": "הדגמת מסוף",
       "title": "ניווט עם pwd, ls ו־cd",
       "summary": "שלוש פקודות מספיקות כדי להתמצא במערכת הקבצים: לבדוק היכן אנחנו, לראות מה נמצא סביבנו ולעבור למיקום אחר.",
-      "audio": "../audio/02-03-navigation.mp3",
+      "audio": "../audio/02-03-navigation.mp3?v=gain-1.51071-20260823",
       "visual": "navigation",
       "scenes": [
         {
@@ -290,7 +290,7 @@
       "type": "כוחו של ה־CLI",
       "title": "Pipes ו־redirect",
       "summary": "במקום כלי אחד ענק, Linux מאפשר לחבר כלים קטנים: הפלט של פקודה אחת הופך לקלט של הפקודה הבאה.",
-      "audio": "../audio/02-04-pipes.mp3",
+      "audio": "../audio/02-04-pipes.mp3?v=gain-1.51071-20260823",
       "visual": "pipeline",
       "scenes": [
         {

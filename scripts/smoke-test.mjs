@@ -43,6 +43,9 @@ await cdp('Page.enable');
 await cdp('Runtime.enable');
 await cdp('Page.navigate', { url: 'http://127.0.0.1:4173/' });
 await new Promise((resolve) => setTimeout(resolve, 1800));
+await evaluate(`localStorage.removeItem('sprint-linux-pilot-progress')`);
+await cdp('Page.reload', { ignoreCache: true });
+await new Promise((resolve) => setTimeout(resolve, 1800));
 
 const initial = await evaluate(`(() => {
   const doc = document.querySelector('#course-frame').contentDocument;
@@ -63,6 +66,18 @@ const sceneSync = await evaluate(`(async () => {
   const frame = document.querySelector('#course-frame');
   const doc = frame.contentDocument;
   const audio = doc.querySelector('#lesson-audio');
+  const contentUrl = new URL(doc.body.dataset.content, frame.contentWindow.location.href);
+  const chapterContent = await frame.contentWindow.fetch(contentUrl, { cache: 'no-store' }).then((response) => response.json());
+  const lesson = chapterContent.lessons[0];
+  let sceneStarts = lesson.scenes.map((scene) => Number(scene.start) || 0);
+  try {
+    const overridesUrl = new URL('../content/studio-audio-overrides.json', frame.contentWindow.location.href);
+    const overrides = await frame.contentWindow.fetch(overridesUrl, { cache: 'no-store' }).then((response) => response.json());
+    const publishedStarts = overrides.lessons?.[chapterContent.id + '::' + lesson.id]?.sceneStarts;
+    if (Array.isArray(publishedStarts) && publishedStarts.length === sceneStarts.length) sceneStarts = publishedStarts;
+  } catch {
+    // The original scene starts remain valid when no studio override exists.
+  }
   if (audio.readyState === 0) {
     await new Promise((resolve) => audio.addEventListener('loadedmetadata', resolve, { once: true }));
   }
@@ -71,16 +86,27 @@ const sceneSync = await evaluate(`(async () => {
     audio.dispatchEvent(new frame.contentWindow.Event('timeupdate'));
     return doc.querySelector('#lesson-visual').dataset.sceneType;
   };
-  const at10 = tick(10);
-  const at24 = tick(24);
+  const atSecondScene = tick(Number(sceneStarts[1]) + 0.1);
+  const atThirdScene = tick(Number(sceneStarts[2]) + 0.1);
   doc.querySelector('#scene-navigation button[data-scene="4"]').click();
   const clickedScene = doc.querySelector('#lesson-visual').dataset.sceneType;
   const typedCommand = doc.querySelector('.live-typing')?.textContent;
   tick(0);
-  return { at10, at24, clickedScene, typedCommand, currentLabel: doc.querySelector('#scene-count').textContent };
+  return {
+    atSecondScene,
+    atThirdScene,
+    expectedSecondScene: lesson.scenes[1].type,
+    expectedThirdScene: lesson.scenes[2].type,
+    clickedScene,
+    typedCommand,
+    currentLabel: doc.querySelector('#scene-count').textContent
+  };
 })()`);
 
-if (sceneSync.at10 !== 'compare' || sceneSync.at24 !== 'flow' || sceneSync.clickedScene !== 'terminal' || sceneSync.typedCommand !== 'whoami') {
+if (sceneSync.atSecondScene !== sceneSync.expectedSecondScene
+  || sceneSync.atThirdScene !== sceneSync.expectedThirdScene
+  || sceneSync.clickedScene !== 'terminal'
+  || sceneSync.typedCommand !== 'whoami') {
   throw new Error(`Scene synchronization failed: ${JSON.stringify(sceneSync)}`);
 }
 
@@ -94,7 +120,24 @@ const result = await evaluate(`(async () => {
     await wait(index === 3 ? 240 : 50);
   }
 
-  const commands = ['pwd', 'ls -la', 'cd /home/student/projects', 'cat README.md | grep Linux'];
+  const commands = [
+    'whoami',
+    'pwd',
+    'ls -la',
+    'cd projects',
+    'pwd',
+    'cat README.md',
+    'grep Linux README.md',
+    'cat README.md | grep Linux',
+    'cat README.md | grep Linux | wc -l',
+    'echo READY > status.txt',
+    'echo DONE >> status.txt',
+    'cat status.txt',
+    'ls --help',
+    'cd ..',
+    'cd /home/student/projects',
+    'cd ~'
+  ];
   for (const command of commands) {
     const input = doc.querySelector('#terminal-input');
     input.value = command;
@@ -104,10 +147,17 @@ const result = await evaluate(`(async () => {
 
   doc.querySelector('#go-to-quiz').click();
   await wait(220);
-  [1, 2, 2, 2, 0].forEach((answer, question) => {
-    doc.querySelector('input[name="question-' + question + '"][value="' + answer + '"]').checked = true;
+  const contentUrl = new URL(doc.body.dataset.content, frame.contentWindow.location.href);
+  const chapterContent = await frame.contentWindow.fetch(contentUrl, { cache: 'no-store' }).then((response) => response.json());
+  chapterContent.quiz.forEach((item, question) => {
+    doc.querySelector('input[name="question-' + question + '"][value="' + item.correct + '"]').click();
   });
+  const immediateFeedback = doc.querySelectorAll('.question-card[data-answered="true"] .answer-feedback:not([hidden])').length;
   doc.querySelector('#quiz-form').dispatchEvent(new frame.contentWindow.Event('submit', { bubbles: true, cancelable: true }));
+  await wait(120);
+  doc.querySelector('#go-to-summary').click();
+  await wait(80);
+  doc.querySelector('#complete-summary').click();
   await wait(120);
 
   return {
@@ -115,11 +165,18 @@ const result = await evaluate(`(async () => {
     quiz: doc.querySelector('#quiz-score strong').textContent,
     courseProgress: document.querySelector('#course-progress-label').textContent,
     missionCount: doc.querySelectorAll('.mission-list li.is-complete').length,
+    immediateFeedback,
+    summaryComplete: doc.querySelector('#complete-summary').classList.contains('is-complete'),
     saved: JSON.parse(localStorage.getItem('sprint-linux-pilot-progress'))
   };
 })()`);
 
-if (result.lab !== '4/4' || result.quiz !== '100%' || result.courseProgress !== '100%' || result.missionCount !== 4) {
+if (result.lab !== '16/16'
+  || result.quiz !== '100%'
+  || result.courseProgress !== '100%'
+  || result.missionCount !== 16
+  || result.immediateFeedback !== 16
+  || !result.summaryComplete) {
   throw new Error(`Interactive flow failed: ${JSON.stringify(result)}`);
 }
 
