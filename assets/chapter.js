@@ -186,15 +186,18 @@
   function slideBrandMarkup() {
     return `
       <div class="slide-brand">
-        <img src="../assets/images/logo.png?v=20260823-8" alt="SPRINT Tech Academy — Skills That Work" decoding="async">
+        <img src="../assets/images/logo.png?v=20260823-9" alt="SPRINT Tech Academy — Skills That Work" decoding="async">
       </div>`;
   }
 
   function sceneVideoMarkup(sceneIndex) {
-    const videoSource = content.lessons[currentLesson].sceneVideo?.[sceneIndex];
+    const lesson = content.lessons[currentLesson];
+    const videoSource = lesson.sceneVideo?.[sceneIndex];
     if (!videoSource) return '';
+    const cameraEffects = lesson.sceneVideoEffects?.[sceneIndex];
+    const transparentClass = cameraEffects?.removeBackground ? ' is-background-removed' : '';
     return `
-      <div class="scene-recording-pip">
+      <div class="scene-recording-pip${transparentClass}">
         <video class="scene-recording-video" src="${videoSource}" muted playsinline preload="auto" aria-label="וידאו המרצה לשקופית ${sceneIndex + 1}"></video>
       </div>`;
   }
@@ -1008,6 +1011,7 @@
             lesson.studioAudio = published;
             lesson.sceneAudio = {};
             lesson.sceneVideo = {};
+            lesson.sceneVideoEffects = {};
             Object.entries(published.scenes || {}).forEach(([index, scene]) => {
               if (scene?.audio) {
                 const sceneAudioUrl = new URL(scene.audio, overridesResponse.url);
@@ -1018,6 +1022,7 @@
                 const sceneVideoUrl = new URL(scene.video, overridesResponse.url);
                 if (overrides.audioRevision) sceneVideoUrl.searchParams.set('audioRevision', overrides.audioRevision);
                 lesson.sceneVideo[index] = sceneVideoUrl.href;
+                if (scene.cameraEffects) lesson.sceneVideoEffects[index] = scene.cameraEffects;
               }
             });
             if (!published.audio) return;

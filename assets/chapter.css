@@ -591,6 +591,21 @@ code,
   outline-offset: -1px;
 }
 
+.scene-recording-pip.is-background-removed {
+  width: clamp(176px, 28%, 300px);
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.scene-recording-pip.is-background-removed .scene-recording-video {
+  border-radius: 0;
+  background: transparent;
+  object-fit: contain;
+  outline: 0;
+  filter: drop-shadow(0 14px 14px rgba(0, 0, 0, 0.28));
+}
+
 .lesson-stage:fullscreen .scene-recording-pip {
   right: 28px;
   bottom: 28px;

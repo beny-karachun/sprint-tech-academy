@@ -52,11 +52,14 @@ const initial = await evaluate(`(() => {
     title: document.querySelector('#scene-title').textContent,
     frameType: frame.contentDocument.querySelector('#lesson-visual')?.dataset.sceneType,
     studioPreview: frame.contentDocument.body.classList.contains('is-studio-preview'),
-    recorderSupported: Boolean(window.MediaRecorder && navigator.mediaDevices)
+    recorderSupported: Boolean(window.MediaRecorder && navigator.mediaDevices),
+    cameraEffectsHidden: document.querySelector('#camera-effects').hidden,
+    cameraAutoFrame: document.querySelector('#camera-auto-frame').checked,
+    cameraRemoveBackground: document.querySelector('#camera-remove-background').checked
   };
 })()`);
 
-if (initial.chapters !== 2 || !initial.chapter?.includes('מבוא והתקנה') || initial.lessons !== 8 || initial.scenes < 6 || initial.promptWords < 5 || initial.frameType !== 'title' || !initial.studioPreview) {
+if (initial.chapters !== 2 || !initial.chapter?.includes('מבוא והתקנה') || initial.lessons !== 8 || initial.scenes < 6 || initial.promptWords < 5 || initial.frameType !== 'title' || !initial.studioPreview || !initial.cameraEffectsHidden || !initial.cameraAutoFrame || !initial.cameraRemoveBackground) {
   throw new Error(`Initial studio state failed: ${JSON.stringify(initial)}`);
 }
 
@@ -87,5 +90,51 @@ if (interaction.lesson !== '2' || interaction.activeScene !== '3' || interaction
   throw new Error(`Studio interaction failed: ${JSON.stringify(interaction)}`);
 }
 
-console.log(JSON.stringify({ initial, interaction }, null, 2));
+const camera = await evaluate(`(async () => {
+  const cameraMode = document.querySelector('input[name="capture-mode"][value="camera"]');
+  cameraMode.checked = true;
+  cameraMode.dispatchEvent(new Event('change', { bubbles: true }));
+  const cameraModule = await import('/assets/camera-processor.js?v=20260823-9');
+  const model = await cameraModule.preloadCameraEffects();
+  const sourceCanvas = document.createElement('canvas');
+  sourceCanvas.width = 1280;
+  sourceCanvas.height = 720;
+  const sourceContext = sourceCanvas.getContext('2d');
+  sourceContext.fillStyle = '#345';
+  sourceContext.fillRect(0, 0, sourceCanvas.width, sourceCanvas.height);
+  const sourceVideo = document.createElement('video');
+  sourceVideo.muted = true;
+  sourceVideo.playsInline = true;
+  const outputCanvas = document.createElement('canvas');
+  const sourceStream = sourceCanvas.captureStream(15);
+  const processor = await cameraModule.createCameraProcessor({
+    sourceStream,
+    sourceVideo,
+    outputCanvas,
+    autoFrame: true,
+    removeBackground: true
+  });
+  await new Promise((resolve) => setTimeout(resolve, 180));
+  const pipeline = {
+    videoTracks: processor.stream.getVideoTracks().length,
+    width: outputCanvas.width,
+    height: outputCanvas.height,
+    effects: processor.effects
+  };
+  processor.stop();
+  sourceStream.getTracks().forEach((track) => track.stop());
+  return {
+    effectsVisible: !document.querySelector('#camera-effects').hidden,
+    status: document.querySelector('#camera-effects-status').textContent,
+    labels: model.labels,
+    modelResponse: await fetch('/assets/models/selfie_segmenter_landscape.tflite').then((response) => ({ ok: response.ok, size: Number(response.headers.get('content-length')) || 0 })),
+    pipeline
+  };
+})()`);
+
+if (!camera.effectsVisible || !camera.status.includes('זום ומעקב') || !camera.modelResponse.ok || camera.modelResponse.size < 200000 || camera.pipeline.videoTracks !== 1 || camera.pipeline.width !== 1280 || camera.pipeline.height !== 720 || !camera.pipeline.effects.removeBackground) {
+  throw new Error(`Camera effects failed: ${JSON.stringify(camera)}`);
+}
+
+console.log(JSON.stringify({ initial, interaction, camera }, null, 2));
 socket.close();

@@ -6,13 +6,13 @@
   <meta name="description" content="אולפן הקלטה וטלפרומפטר לקורס Linux Fundamentals">
   <title>אולפן הקלטה | Sprint Tech Academy</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="assets/studio.css?v=20260823-8">
+  <link rel="stylesheet" href="assets/studio.css?v=20260823-9">
 </head>
 <body>
   <header class="studio-header">
     <div class="studio-brand">
       <span class="studio-brand-logo-frame">
-        <img class="studio-brand-logo" src="assets/images/logo.png?v=20260823-8" alt="SPRINT Tech Academy — Skills That Work">
+        <img class="studio-brand-logo" src="assets/images/logo.png?v=20260823-9" alt="SPRINT Tech Academy — Skills That Work">
       </span>
     </div>
 
@@ -88,6 +88,26 @@
             <span><strong>מצגת וקול</strong><small>בחרו את חלון המצגת במסך השיתוף</small></span>
           </label>
         </div>
+        <div class="camera-effects" id="camera-effects" hidden>
+          <div class="camera-effects-heading">
+            <span class="camera-effects-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h7A2.5 2.5 0 0 1 16 8.5v7a2.5 2.5 0 0 1-2.5 2.5h-7A2.5 2.5 0 0 1 4 15.5v-7Z"/><path d="m16 10 4-2.5v9L16 14M9 3v3M6.5 4.5h5"/></svg>
+            </span>
+            <span><strong>מצלמה חכמה</strong><small>העיבוד מתבצע מקומית בדפדפן</small></span>
+            <span class="local-badge">LOCAL AI</span>
+          </div>
+          <label class="camera-effect-option">
+            <input id="camera-auto-frame" type="checkbox" checked>
+            <span class="switch-track" aria-hidden="true"><i></i></span>
+            <span><strong>זום ומעקב אוטומטי</strong><small>המסגור נע איתכם בצורה חלקה</small></span>
+          </label>
+          <label class="camera-effect-option">
+            <input id="camera-remove-background" type="checkbox" checked>
+            <span class="switch-track" aria-hidden="true"><i></i></span>
+            <span><strong>הסרת רקע</strong><small>רק המרצה יישאר מעל השקופית</small></span>
+          </label>
+          <p class="camera-effects-status" id="camera-effects-status" role="status" aria-live="polite">האפקטים יופעלו בטייק המצלמה הבא</p>
+        </div>
       </fieldset>
 
       <section class="control-section">
@@ -148,6 +168,8 @@
         <div class="presentation-frame">
           <iframe id="presentation-preview" title="תצוגה מקדימה של המצגת" src="about:blank" allowfullscreen></iframe>
           <video id="camera-preview" class="camera-preview" autoplay muted playsinline hidden></video>
+          <canvas id="camera-processed-preview" class="camera-preview camera-processed-preview" hidden aria-label="תצוגה מקדימה של המצלמה לאחר זום, מעקב והסרת רקע"></canvas>
+          <span class="camera-effects-indicator" id="camera-effects-indicator" hidden>מעקב פעיל · ללא רקע</span>
           <div class="countdown" id="countdown" hidden aria-live="assertive"><strong>3</strong><span>מתחילים בעוד רגע</span></div>
         </div>
 
@@ -252,6 +274,6 @@
 
   <audio id="timing-source" preload="metadata" hidden></audio>
   <div class="toast" id="studio-toast" role="status" aria-live="polite"></div>
-  <script src="assets/studio.js?v=20260823-8"></script>
+  <script src="assets/studio.js?v=20260823-9"></script>
 </body>
 </html>

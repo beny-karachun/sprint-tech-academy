@@ -62,6 +62,10 @@ These instructions are authoritative for future work in this repository. Apply t
 - If only some scenes have been published, the learner page must expose each available scene recording on its matching slide and clearly show the published count and which current slide is still missing. Build the continuous lesson track only after every scene is published.
 - When a published scene take contains video and audio, preserve the cleaned WebM alongside the extracted MP3 and display that video as a compact picture-in-picture at the bottom-right of its matching slide. Keep it muted and synchronized to the course audio so sound is never doubled.
 - Detect published video by probing the uploaded media stream, not only by trusting browser MIME metadata. If an older video take has a clean blob containing audio only, require a new DeepFilterNet pass before publication; never silently publish it as video. Bump the studio API capability version when this contract changes so stale server processes force a restart.
+- For camera-and-audio takes, enable local auto-framing/tracking and background removal by default. Use the vendored MediaPipe Selfie Segmenter landscape model; do not send camera frames to a CDN or cloud processor.
+- Record the processed transparent camera stream for cleanup and publication, while archiving a separate untouched camera master in IndexedDB. Expose a library download action for that raw camera master.
+- Persist the camera-effect switches locally, make them visible only for camera mode, and provide an explicit unprocessed fallback warning if the local model cannot load.
+- Publish camera-effect metadata with the scene. Background-removed video must render as a transparent cutout at the slide's bottom-right, without the standard dark video frame.
 - Keep the presentation preview synchronized with the selected lesson and scene.
 - Preserve access to both the original recording and the DeepFilterNet-cleaned version for A/B comparison.
 - Allow playback of the currently used variant directly from the local library, whether it is the source or cleaned take.

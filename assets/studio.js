@@ -25,7 +25,13 @@
     timingSource: document.querySelector('#timing-source'),
     noiseToggle: document.querySelector('#noise-cancellation'),
     noiseStatus: document.querySelector('#noise-status'),
+    cameraEffects: document.querySelector('#camera-effects'),
+    cameraAutoFrame: document.querySelector('#camera-auto-frame'),
+    cameraRemoveBackground: document.querySelector('#camera-remove-background'),
+    cameraEffectsStatus: document.querySelector('#camera-effects-status'),
     cameraPreview: document.querySelector('#camera-preview'),
+    cameraProcessedPreview: document.querySelector('#camera-processed-preview'),
+    cameraEffectsIndicator: document.querySelector('#camera-effects-indicator'),
     countdown: document.querySelector('#countdown'),
     openPreview: document.querySelector('#open-preview'),
     takeResult: document.querySelector('#take-result'),
@@ -63,6 +69,14 @@
     segments: [],
     status: 'idle',
     recorder: null,
+    cameraMasterRecorder: null,
+    cameraMasterRecorderPromise: Promise.resolve(null),
+    cameraMasterChunks: [],
+    cameraMasterBlob: null,
+    cameraMasterFilename: '',
+    cameraSourceStream: null,
+    cameraProcessor: null,
+    activeCameraEffects: null,
     streams: [],
     chunks: [],
     startedAt: 0,
@@ -102,6 +116,7 @@
   const studioSelectionKey = 'sprint-studio-selection';
   const libraryViewKey = 'sprint-studio-library-view';
   const libraryFolderStateKey = 'sprint-studio-library-folders';
+  const cameraEffectsKey = 'sprint-studio-camera-effects';
   const recordingDatabase = {
     name: 'sprint-studio-recordings',
     version: 1,
@@ -561,6 +576,24 @@
       cleanBadge.textContent = 'נקי';
       badges.append(cleanBadge);
     }
+    if (record.cameraEffects?.autoFrame) {
+      const trackingBadge = document.createElement('i');
+      trackingBadge.className = 'is-camera-effect';
+      trackingBadge.textContent = 'זום ומעקב';
+      badges.append(trackingBadge);
+    }
+    if (record.cameraEffects?.removeBackground) {
+      const backgroundBadge = document.createElement('i');
+      backgroundBadge.className = 'is-camera-effect';
+      backgroundBadge.textContent = 'ללא רקע';
+      badges.append(backgroundBadge);
+    }
+    if (record.cameraMasterBlob) {
+      const masterBadge = document.createElement('i');
+      masterBadge.className = 'is-camera-master';
+      masterBadge.textContent = 'מאסטר מצלמה נשמר';
+      badges.append(masterBadge);
+    }
     const publishedAudio = catalogLesson(record.chapterId, record.lessonId)?.publishedAudio;
     const publishedEntry = sceneNumber ? publishedAudio?.scenes?.[String(record.sceneIndex)] : publishedAudio;
     const isPublished = publishedEntry?.takeId === record.id;
@@ -593,6 +626,7 @@
       actions.append(unpublishButton);
     }
     actions.append(createLibraryButton('הורדת מקור', 'download-source', record.id));
+    if (record.cameraMasterBlob) actions.append(createLibraryButton('הורדת מצלמה גולמית', 'download-camera-master', record.id));
     if (record.cleanBlob) actions.append(createLibraryButton('הורדת נקי', 'download-clean', record.id));
     const removeButton = createLibraryButton('מחיקה', 'delete', record.id, 'is-danger');
     removeButton.setAttribute('aria-label', `מחיקת ${title.textContent}`);
@@ -973,6 +1007,52 @@
     return document.querySelector('input[name="capture-mode"]:checked')?.value || 'audio';
   }
 
+  function selectedCameraEffects() {
+    return {
+      autoFrame: Boolean(elements.cameraAutoFrame?.checked),
+      removeBackground: Boolean(elements.cameraRemoveBackground?.checked)
+    };
+  }
+
+  function cameraEffectsDescription(effects = selectedCameraEffects()) {
+    if (effects.autoFrame && effects.removeBackground) return 'זום ומעקב פעילים · הרקע יוסר';
+    if (effects.autoFrame) return 'זום ומעקב פעילים · הרקע נשאר';
+    if (effects.removeBackground) return 'הרקע יוסר · מסגור המצלמה נשאר קבוע';
+    return 'המצלמה תוקלט ללא אפקטים';
+  }
+
+  function updateCameraEffectsUi(stage = 'ready') {
+    const isCamera = selectedCaptureMode() === 'camera';
+    elements.cameraEffects.hidden = !isCamera;
+    if (!isCamera) return;
+    const messages = {
+      loading: 'טוען את מודל המצלמה המקומי…',
+      active: 'המצלמה החכמה מוכנה ומעובדת בזמן אמת',
+      fallback: 'העיבוד לא נטען — המצלמה הגולמית תוקלט'
+    };
+    elements.cameraEffectsStatus.textContent = messages[stage] || cameraEffectsDescription();
+  }
+
+  function readCameraEffectsPreferences() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(cameraEffectsKey) || '{}');
+      if (typeof saved.autoFrame === 'boolean') elements.cameraAutoFrame.checked = saved.autoFrame;
+      if (typeof saved.removeBackground === 'boolean') elements.cameraRemoveBackground.checked = saved.removeBackground;
+    } catch {
+      // Default both local camera effects to enabled when preferences are unavailable.
+    }
+    updateCameraEffectsUi();
+  }
+
+  function saveCameraEffectsPreferences() {
+    try {
+      localStorage.setItem(cameraEffectsKey, JSON.stringify(selectedCameraEffects()));
+    } catch {
+      // Recording still works when browser preferences block localStorage.
+    }
+    updateCameraEffectsUi();
+  }
+
   function noiseRequested() {
     return Boolean(elements.noiseToggle.checked && !elements.noiseToggle.disabled);
   }
@@ -1033,6 +1113,8 @@
     state.captureMode = selectedCaptureMode();
     state.noiseRequestedAtStart = noiseRequested();
     state.noiseApplied = null;
+    state.cameraSourceStream = null;
+    state.activeCameraEffects = null;
     if (state.captureMode === 'audio') {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: audioConstraints(), video: false });
       state.streams = [stream];
@@ -1046,10 +1128,54 @@
         video: { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } }
       });
       state.streams = [stream];
+      state.cameraSourceStream = null;
+      state.activeCameraEffects = null;
       verifyMicrophoneProcessing(stream);
-      elements.cameraPreview.srcObject = stream;
-      elements.cameraPreview.hidden = false;
-      return stream;
+      stream.getVideoTracks()[0]?.addEventListener('ended', () => {
+        if (['recording', 'paused'].includes(state.status)) stopTake();
+      });
+      const requestedEffects = selectedCameraEffects();
+      if (!requestedEffects.autoFrame && !requestedEffects.removeBackground) {
+        elements.cameraPreview.srcObject = stream;
+        elements.cameraPreview.hidden = false;
+        elements.cameraProcessedPreview.hidden = true;
+        elements.cameraEffectsIndicator.hidden = true;
+        return stream;
+      }
+
+      updateCameraEffectsUi('loading');
+      setStatus('preparing', 'טוען מצלמה חכמה מקומית…');
+      try {
+        const { createCameraProcessor } = await import('./camera-processor.js?v=20260823-9');
+        state.cameraProcessor = await createCameraProcessor({
+          sourceStream: stream,
+          sourceVideo: elements.cameraPreview,
+          outputCanvas: elements.cameraProcessedPreview,
+          ...requestedEffects,
+          onStatus(stage) {
+            updateCameraEffectsUi(stage === 'ready' ? 'active' : 'loading');
+          }
+        });
+        state.cameraSourceStream = stream;
+        state.activeCameraEffects = state.cameraProcessor.effects;
+        state.streams.push(state.cameraProcessor.stream);
+        elements.cameraPreview.hidden = true;
+        elements.cameraProcessedPreview.hidden = false;
+        elements.cameraEffectsIndicator.textContent = cameraEffectsDescription(state.activeCameraEffects);
+        elements.cameraEffectsIndicator.hidden = false;
+        return state.cameraProcessor.stream;
+      } catch (error) {
+        state.cameraProcessor?.stop();
+        state.cameraProcessor = null;
+        state.activeCameraEffects = null;
+        elements.cameraPreview.srcObject = stream;
+        elements.cameraPreview.hidden = false;
+        elements.cameraProcessedPreview.hidden = true;
+        elements.cameraEffectsIndicator.hidden = true;
+        updateCameraEffectsUi('fallback');
+        showToast(`המצלמה החכמה לא נטענה; הטייק יוקלט ללא אפקטים: ${error.message || error}`);
+        return stream;
+      }
     }
 
     openPresentationWindow();
@@ -1100,6 +1226,8 @@
     elements.teleprompterSpeed.disabled = locked;
     elements.sceneTrack.querySelectorAll('button').forEach((button) => { button.disabled = locked; });
     elements.noiseToggle.disabled = locked || !state.noiseSupported;
+    elements.cameraAutoFrame.disabled = locked;
+    elements.cameraRemoveBackground.disabled = locked;
   }
 
   function resetResult() {
@@ -1109,6 +1237,8 @@
     state.cleanedUrl = '';
     state.cleanedFilename = '';
     state.takeBlob = null;
+    state.cameraMasterBlob = null;
+    state.cameraMasterFilename = '';
     state.currentTakeId = '';
     state.currentTakeLessonId = '';
     state.currentTakeSceneIndex = null;
@@ -1129,6 +1259,40 @@
     elements.cleanResult.hidden = true;
     elements.publishClean.disabled = true;
     elements.publishClean.textContent = 'שימוש בגרסה הנקייה בשקופית';
+  }
+
+  function startCameraMasterRecording(options) {
+    state.cameraMasterRecorder = null;
+    state.cameraMasterChunks = [];
+    state.cameraMasterRecorderPromise = Promise.resolve(null);
+    if (!state.cameraSourceStream || !state.activeCameraEffects) return;
+
+    const masterStream = state.cameraSourceStream.clone();
+    state.streams.push(masterStream);
+    const recorderOptions = { ...options };
+    state.cameraMasterRecorderPromise = new Promise((resolve) => {
+      let settled = false;
+      const finish = (blob = null) => {
+        if (settled) return;
+        settled = true;
+        resolve(blob);
+      };
+      try {
+        state.cameraMasterRecorder = new MediaRecorder(masterStream, recorderOptions);
+        state.cameraMasterRecorder.addEventListener('dataavailable', (event) => {
+          if (event.data.size) state.cameraMasterChunks.push(event.data);
+        });
+        state.cameraMasterRecorder.addEventListener('stop', () => {
+          const mimeType = state.cameraMasterRecorder?.mimeType || state.mimeType || 'video/webm';
+          finish(new Blob(state.cameraMasterChunks, { type: mimeType }));
+        }, { once: true });
+        state.cameraMasterRecorder.addEventListener('error', () => finish(null), { once: true });
+        state.cameraMasterRecorder.start(500);
+      } catch {
+        masterStream.getTracks().forEach((track) => track.stop());
+        finish(null);
+      }
+    });
   }
 
   async function startTake() {
@@ -1159,6 +1323,7 @@
       });
       state.recorder.addEventListener('stop', finalizeTake, { once: true });
       state.recorder.start(500);
+      startCameraMasterRecording(options);
       state.startedAt = performance.now();
       setStatus('recording', `מקליט שקופית ${state.recordingSceneIndex + 1}`);
       elements.recordButton.disabled = false;
@@ -1195,6 +1360,7 @@
     if (state.status === 'recording') {
       state.elapsed = currentElapsed();
       state.recorder?.pause();
+      if (state.cameraMasterRecorder?.state === 'recording') state.cameraMasterRecorder.pause();
       cancelAnimationFrame(state.animationFrame);
       setStatus('paused', `מושהה ב־${formatTime(state.elapsed)}`);
       elements.pauseLabel.textContent = 'המשך';
@@ -1202,6 +1368,7 @@
     }
     if (state.status === 'paused') {
       state.recorder?.resume();
+      if (state.cameraMasterRecorder?.state === 'paused') state.cameraMasterRecorder.resume();
       state.startedAt = performance.now() - state.elapsed * 1000;
       setStatus('recording', 'מקליט עכשיו');
       elements.pauseLabel.textContent = 'השהיה';
@@ -1216,14 +1383,20 @@
     setStatus('processing', 'מסיים ושומר את הטייק…');
     elements.recordButton.disabled = true;
     elements.pauseButton.disabled = true;
+    if (state.cameraMasterRecorder && state.cameraMasterRecorder.state !== 'inactive') state.cameraMasterRecorder.stop();
     if (state.recorder && state.recorder.state !== 'inactive') state.recorder.stop();
   }
 
   function stopStreams() {
+    state.cameraProcessor?.stop();
+    state.cameraProcessor = null;
     state.streams.forEach((stream) => stream.getTracks().forEach((track) => track.stop()));
     state.streams = [];
+    state.cameraSourceStream = null;
     elements.cameraPreview.srcObject = null;
     elements.cameraPreview.hidden = true;
+    elements.cameraProcessedPreview.hidden = true;
+    elements.cameraEffectsIndicator.hidden = true;
   }
 
   function takeExtension() {
@@ -1237,7 +1410,14 @@
 
   async function finalizeTake() {
     const blob = new Blob(state.chunks, { type: state.mimeType || state.recorder?.mimeType || 'application/octet-stream' });
+    if (state.cameraMasterRecorder && state.cameraMasterRecorder.state !== 'inactive') state.cameraMasterRecorder.stop();
+    const cameraMasterBlob = await Promise.race([
+      state.cameraMasterRecorderPromise,
+      new Promise((resolve) => window.setTimeout(() => resolve(null), 3000))
+    ]);
+    const cameraEffects = state.activeCameraEffects ? { ...state.activeCameraEffects } : null;
     state.takeBlob = blob;
+    state.cameraMasterBlob = cameraMasterBlob?.size ? cameraMasterBlob : null;
     state.resultUrl = URL.createObjectURL(blob);
     const lesson = currentLesson();
     const sceneIndex = state.recordingSceneIndex;
@@ -1248,6 +1428,9 @@
     state.takeCreatedAt = new Date().toISOString();
     const timestamp = state.takeCreatedAt.replace(/[:.]/g, '-');
     state.takeFilename = `${lesson.id}-scene-${String(sceneIndex + 1).padStart(2, '0')}-${timestamp}.${takeExtension()}`;
+    state.cameraMasterFilename = state.cameraMasterBlob
+      ? `${lesson.id}-scene-${String(sceneIndex + 1).padStart(2, '0')}-${timestamp}-camera-master.webm`
+      : '';
     elements.downloadTake.href = state.resultUrl;
     elements.downloadTake.download = state.takeFilename;
 
@@ -1258,7 +1441,10 @@
     player.src = state.resultUrl;
     const noiseLabel = state.noiseApplied === true ? ' · ניקוי רעשים מקומי' : '';
     elements.takeResultTitle.textContent = `שקופית ${sceneIndex + 1} נשמרה בדפדפן`;
-    elements.resultMeta.textContent = `${scene.title} · ${formatTime(state.elapsed)} · ${state.captureMode === 'audio' ? 'קול' : 'וידאו'} WebM${noiseLabel}`;
+    const effectsLabel = cameraEffects
+      ? ` · ${cameraEffects.autoFrame ? 'מעקב וזום' : 'מסגור קבוע'}${cameraEffects.removeBackground ? ' · ללא רקע' : ''}`
+      : '';
+    elements.resultMeta.textContent = `${scene.title} · ${formatTime(state.elapsed)} · ${state.captureMode === 'audio' ? 'קול' : 'וידאו'} WebM${effectsLabel}${noiseLabel}`;
     elements.takeResult.hidden = false;
     elements.denoiseButton.disabled = !state.denoiseAvailable;
     stopStreams();
@@ -1289,6 +1475,10 @@
       rawBlob: blob,
       rawFilename: state.takeFilename,
       rawMimeType: blob.type,
+      cameraEffects,
+      cameraMasterBlob: state.cameraMasterBlob,
+      cameraMasterFilename: state.cameraMasterFilename,
+      cameraMasterMimeType: state.cameraMasterBlob?.type || '',
       cleanBlob: null,
       cleanFilename: '',
       cleanStrength: '',
@@ -1464,6 +1654,7 @@
     document.querySelectorAll('input[name="capture-mode"]').forEach((input) => {
       input.checked = input.value === state.captureMode;
     });
+    updateCameraEffectsUi();
 
     state.resultUrl = URL.createObjectURL(record.rawBlob);
     const hasVideo = record.rawBlob.type.startsWith('video/') || state.captureMode !== 'audio';
@@ -1519,6 +1710,12 @@
     downloadBlob(blob, filename || `sprint-studio-${cleaned ? 'clean' : 'take'}.webm`);
   }
 
+  async function downloadStoredCameraMaster(id) {
+    const record = await getStoredTake(id);
+    if (!record?.cameraMasterBlob) throw new Error('לטייק הזה אין מאסטר מצלמה גולמי');
+    downloadBlob(record.cameraMasterBlob, record.cameraMasterFilename || 'sprint-studio-camera-master.webm');
+  }
+
   function resolveRecordChapterId(record) {
     if (record.chapterId) return record.chapterId;
     return state.catalog.find((chapter) => chapter.lessons?.some((lesson) => lesson.id === record.lessonId))?.id || '';
@@ -1566,6 +1763,11 @@
         'X-Capture-Mode': record.captureMode || (audioBlob.type.startsWith('video/') ? 'camera' : 'audio')
       };
       if (Number(record.cleanGain) > 0) headers['X-Audio-Gain-Applied'] = String(record.cleanGain);
+      if (record.cameraEffects) {
+        headers['X-Camera-Auto-Frame'] = String(record.cameraEffects.autoFrame === true);
+        headers['X-Camera-Background-Removed'] = String(record.cameraEffects.removeBackground === true);
+        headers['X-Camera-Processor'] = record.cameraEffects.processor || 'local-browser';
+      }
       if (isSceneRecording) {
         headers['X-Scene-Index'] = String(record.sceneIndex);
         headers['X-Scene-Count'] = String(record.sceneCount || catalogLesson(chapterId, record.lessonId)?.sceneCount || 1);
@@ -1733,7 +1935,7 @@
       if (!Array.isArray(catalog.chapters) || !catalog.chapters.length) throw new Error('לא נמצאו קובצי פרקים בתיקיית content');
       state.courseAudioAvailable = catalog.capabilities?.publishAudio === true
         && catalog.capabilities?.publishSceneVideo === true
-        && Number(catalog.capabilities?.courseAudioApiVersion) >= 6;
+        && Number(catalog.capabilities?.courseAudioApiVersion) >= 7;
       state.courseAudioGain = Number(catalog.capabilities?.audioGain) || 1.510710494;
       state.courseAudioGainDb = Number(catalog.capabilities?.audioGainDb) || 3.58;
       state.courseAudioRevision = String(catalog.capabilities?.audioRevision || '');
@@ -1802,8 +2004,11 @@
   document.querySelectorAll('input[name="capture-mode"]').forEach((input) => {
     input.addEventListener('change', () => {
       if (input.checked && input.value === 'screen') showToast('מומלץ לפתוח את חלון המצגת לפני ההקלטה');
+      if (input.checked) updateCameraEffectsUi();
     });
   });
+  elements.cameraAutoFrame.addEventListener('change', saveCameraEffectsPreferences);
+  elements.cameraRemoveBackground.addEventListener('change', saveCameraEffectsPreferences);
   elements.noiseToggle.addEventListener('change', () => {
     state.noiseApplied = null;
     updateNoiseStatus();
@@ -1855,6 +2060,7 @@
     try {
       if (button.dataset.action === 'open') await loadStoredTake(button.dataset.id);
       if (button.dataset.action === 'download-source') await downloadStoredTake(button.dataset.id, false);
+      if (button.dataset.action === 'download-camera-master') await downloadStoredCameraMaster(button.dataset.id);
       if (button.dataset.action === 'download-clean') await downloadStoredTake(button.dataset.id, true);
       if (button.dataset.action === 'publish') await publishStoredTake(button.dataset.id);
       if (button.dataset.action === 'unpublish') await unpublishStoredTake(button.dataset.id);
@@ -1888,6 +2094,7 @@
     state.libraryMediaUrls.forEach((url) => URL.revokeObjectURL(url));
   });
   readLibraryPreferences();
+  readCameraEffectsPreferences();
   setLibraryView(state.libraryView, false);
   loadContent();
   refreshTakeLibrary();

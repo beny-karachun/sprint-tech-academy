@@ -264,7 +264,7 @@ def build_course_catalog() -> dict:
     errors: list[dict] = []
     capabilities = {
         "publishAudio": bool(FFMPEG and FFPROBE),
-        "courseAudioApiVersion": 6,
+        "courseAudioApiVersion": 7,
         "publishSceneVideo": bool(FFMPEG and FFPROBE),
         "audioGain": COURSE_AUDIO_GAIN,
         "audioGainDb": COURSE_AUDIO_GAIN_DB,
@@ -426,6 +426,15 @@ class StudioHandler(SimpleHTTPRequestHandler):
         take_id = unquote(self.headers.get("X-Take-Id", "take").strip())
         source_variant = self.headers.get("X-Source-Variant", "source").strip()
         capture_mode = self.headers.get("X-Capture-Mode", "audio").strip().lower()
+        camera_auto_frame = self.headers.get("X-Camera-Auto-Frame", "false").strip().lower() == "true"
+        camera_background_removed = self.headers.get("X-Camera-Background-Removed", "false").strip().lower() == "true"
+        camera_processor = self.headers.get("X-Camera-Processor", "").strip()[:80]
+        camera_effects = {
+            "autoFrame": camera_auto_frame,
+            "removeBackground": camera_background_removed,
+            "transparentBackground": camera_background_removed,
+            "processor": camera_processor or "local-browser",
+        } if camera_auto_frame or camera_background_removed else None
         incoming_content_type = self.headers.get("Content-Type", "").strip().lower()
         expects_video = capture_mode in {"camera", "screen"} or incoming_content_type.startswith("video/")
         incoming_gain = self.headers.get("X-Audio-Gain-Applied")
@@ -543,6 +552,8 @@ class StudioHandler(SimpleHTTPRequestHandler):
                                 "videoUrl": project_url(video_output_path),
                             }
                         )
+                        if camera_effects:
+                            scene_publication["cameraEffects"] = camera_effects
                     existing["scenes"][str(scene_index)] = scene_publication
                     existing["complete"] = all(str(index) in existing["scenes"] for index in range(scene_count))
                     existing["publishedAt"] = published_at
@@ -573,6 +584,8 @@ class StudioHandler(SimpleHTTPRequestHandler):
                                 "videoUrl": project_url(video_output_path),
                             }
                         )
+                        if camera_effects:
+                            published["cameraEffects"] = camera_effects
                 overrides["lessons"][key] = published
                 write_audio_overrides(overrides)
             self.send_json({"published": published})
