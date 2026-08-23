@@ -186,7 +186,7 @@
   function slideBrandMarkup() {
     return `
       <div class="slide-brand">
-        <img src="../assets/images/logo.png?v=20260823-9" alt="SPRINT Tech Academy — Skills That Work" decoding="async">
+        <img src="../assets/images/logo.png?v=20260823-10" alt="SPRINT Tech Academy — Skills That Work" decoding="async">
       </div>`;
   }
 

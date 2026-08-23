@@ -328,10 +328,75 @@ def build_course_catalog() -> dict:
 
 
 class StudioHandler(SimpleHTTPRequestHandler):
-    server_version = "SprintStudio/1.1"
+    server_version = "SprintStudio/1.2"
 
     def __init__(self, *args, **kwargs):
+        self._response_range: tuple[int, int] | None = None
         super().__init__(*args, directory=str(ROOT), **kwargs)
+
+    def send_head(self):
+        """Serve static files with the byte ranges required by browser media players."""
+        self._response_range = None
+        range_header = self.headers.get("Range", "").strip()
+        if not range_header:
+            return super().send_head()
+
+        path = Path(self.translate_path(self.path))
+        if not path.is_file():
+            return super().send_head()
+
+        match = re.fullmatch(r"bytes=(\d*)-(\d*)", range_header)
+        file_size = path.stat().st_size
+        if not match or file_size <= 0:
+            self.send_response(HTTPStatus.REQUESTED_RANGE_NOT_SATISFIABLE)
+            self.send_header("Content-Range", f"bytes */{file_size}")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return None
+
+        start_text, end_text = match.groups()
+        if not start_text and not end_text:
+            start = file_size
+            end = file_size - 1
+        elif not start_text:
+            suffix_length = min(int(end_text), file_size)
+            start = file_size - suffix_length
+            end = file_size - 1
+        else:
+            start = int(start_text)
+            end = min(int(end_text), file_size - 1) if end_text else file_size - 1
+
+        if start < 0 or start >= file_size or end < start:
+            self.send_response(HTTPStatus.REQUESTED_RANGE_NOT_SATISFIABLE)
+            self.send_header("Content-Range", f"bytes */{file_size}")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return None
+
+        source = path.open("rb")
+        self._response_range = (start, end)
+        self.send_response(HTTPStatus.PARTIAL_CONTENT)
+        self.send_header("Content-Type", self.guess_type(str(path)))
+        self.send_header("Accept-Ranges", "bytes")
+        self.send_header("Content-Range", f"bytes {start}-{end}/{file_size}")
+        self.send_header("Content-Length", str(end - start + 1))
+        self.send_header("Last-Modified", self.date_time_string(path.stat().st_mtime))
+        self.end_headers()
+        return source
+
+    def copyfile(self, source, outputfile) -> None:
+        if not self._response_range:
+            super().copyfile(source, outputfile)
+            return
+        start, end = self._response_range
+        source.seek(start)
+        remaining = end - start + 1
+        while remaining > 0:
+            chunk = source.read(min(64 * 1024, remaining))
+            if not chunk:
+                break
+            outputfile.write(chunk)
+            remaining -= len(chunk)
 
     def end_headers(self) -> None:
         if urlsplit(self.path).path.startswith(("/studio.html", "/assets/studio.", "/assets/chapter.")) or urlsplit(self.path).path == "/content/studio-audio-overrides.json":

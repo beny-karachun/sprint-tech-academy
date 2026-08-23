@@ -94,11 +94,11 @@ const camera = await evaluate(`(async () => {
   const cameraMode = document.querySelector('input[name="capture-mode"][value="camera"]');
   cameraMode.checked = true;
   cameraMode.dispatchEvent(new Event('change', { bubbles: true }));
-  const cameraModule = await import('/assets/camera-processor.js?v=20260823-9');
+  const cameraModule = await import('/assets/camera-processor.js?v=20260823-10');
   const model = await cameraModule.preloadCameraEffects();
   const sourceCanvas = document.createElement('canvas');
-  sourceCanvas.width = 1280;
-  sourceCanvas.height = 720;
+  sourceCanvas.width = 1024;
+  sourceCanvas.height = 768;
   const sourceContext = sourceCanvas.getContext('2d');
   sourceContext.fillStyle = '#345';
   sourceContext.fillRect(0, 0, sourceCanvas.width, sourceCanvas.height);
@@ -132,7 +132,7 @@ const camera = await evaluate(`(async () => {
   };
 })()`);
 
-if (!camera.effectsVisible || !camera.status.includes('זום ומעקב') || !camera.modelResponse.ok || camera.modelResponse.size < 200000 || camera.pipeline.videoTracks !== 1 || camera.pipeline.width !== 1280 || camera.pipeline.height !== 720 || !camera.pipeline.effects.removeBackground) {
+if (!camera.effectsVisible || !camera.status.includes('זום ומעקב') || !camera.modelResponse.ok || camera.modelResponse.size < 200000 || camera.pipeline.videoTracks !== 1 || camera.pipeline.width !== 1024 || camera.pipeline.height !== 768 || camera.pipeline.effects.nativeAspectRatio !== 4 / 3 || !camera.pipeline.effects.removeBackground) {
   throw new Error(`Camera effects failed: ${JSON.stringify(camera)}`);
 }
 

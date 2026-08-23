@@ -3,9 +3,8 @@ import {
   ImageSegmenter
 } from './vendor/mediapipe/tasks-vision/vision_bundle.mjs';
 
-const OUTPUT_WIDTH = 1280;
-const OUTPUT_HEIGHT = 720;
-const OUTPUT_ASPECT = OUTPUT_WIDTH / OUTPUT_HEIGHT;
+const FALLBACK_WIDTH = 1280;
+const FALLBACK_HEIGHT = 720;
 const SEGMENT_INTERVAL_MS = 82;
 const WASM_ROOT = new URL('./vendor/mediapipe/tasks-vision/wasm', import.meta.url).href;
 const MODEL_URL = new URL('./models/selfie_segmenter_landscape.tflite', import.meta.url).href;
@@ -70,26 +69,29 @@ export async function preloadCameraEffects() {
   return { labels: segmenter.getLabels?.() || [] };
 }
 
-function desiredCropFromPerson(person) {
+function desiredCropFromPerson(person, sourceWidth, sourceHeight) {
   if (!person) return { x: 0, y: 0, width: 1, height: 1 };
 
-  const personWidth = Math.max(0.08, person.maxX - person.minX);
-  const personHeight = Math.max(0.16, person.maxY - person.minY);
-  let height = Math.max(0.42, personHeight * 1.1, (personWidth * 1.5) / OUTPUT_ASPECT);
-  height = clamp(height, 0.42, 1);
-  let width = height * OUTPUT_ASPECT;
-  if (width > 1) {
-    width = 1;
-    height = 1 / OUTPUT_ASPECT;
+  const sourceAspect = sourceWidth / sourceHeight;
+  const personWidth = Math.max(sourceWidth * 0.08, (person.maxX - person.minX) * sourceWidth);
+  const personHeight = Math.max(sourceHeight * 0.16, (person.maxY - person.minY) * sourceHeight);
+  let height = Math.max(sourceHeight * 0.42, personHeight * 1.1, (personWidth * 1.5) / sourceAspect);
+  height = clamp(height, sourceHeight * 0.42, sourceHeight);
+  let width = height * sourceAspect;
+  if (width > sourceWidth) {
+    width = sourceWidth;
+    height = width / sourceAspect;
   }
 
   const centerX = (person.minX + person.maxX) / 2;
-  const centerY = person.minY + personHeight * 0.43;
+  const centerY = person.minY + (person.maxY - person.minY) * 0.43;
+  const normalizedWidth = width / sourceWidth;
+  const normalizedHeight = height / sourceHeight;
   return {
-    x: clamp(centerX - width / 2, 0, 1 - width),
-    y: clamp(centerY - height / 2, 0, 1 - height),
-    width,
-    height
+    x: clamp(centerX - normalizedWidth / 2, 0, 1 - normalizedWidth),
+    y: clamp(centerY - normalizedHeight / 2, 0, 1 - normalizedHeight),
+    width: normalizedWidth,
+    height: normalizedHeight
   };
 }
 
@@ -166,9 +168,11 @@ export async function createCameraProcessor({
   const labels = segmenter.getLabels?.() || [];
   const labeledPersonIndex = labels.findIndex((label) => String(label).toLowerCase() === 'person');
   const personMaskIndex = labeledPersonIndex >= 0 ? labeledPersonIndex : 1;
+  const nativeWidth = sourceVideo.videoWidth || FALLBACK_WIDTH;
+  const nativeHeight = sourceVideo.videoHeight || FALLBACK_HEIGHT;
 
-  outputCanvas.width = OUTPUT_WIDTH;
-  outputCanvas.height = OUTPUT_HEIGHT;
+  outputCanvas.width = nativeWidth;
+  outputCanvas.height = nativeHeight;
   const outputContext = outputCanvas.getContext('2d', { alpha: true, desynchronized: true });
   if (!outputContext) throw new Error('הדפדפן לא הצליח ליצור משטח עיבוד למצלמה');
   outputContext.imageSmoothingEnabled = true;
@@ -197,7 +201,7 @@ export async function createCameraProcessor({
       const confidence = mask.getAsFloat32Array();
       writePersonMask(maskCanvas, maskState, confidence, mask.width, mask.height);
       targetCrop = autoFrame
-        ? desiredCropFromPerson(personBounds(confidence, mask.width, mask.height))
+        ? desiredCropFromPerson(personBounds(confidence, mask.width, mask.height), nativeWidth, nativeHeight)
         : { x: 0, y: 0, width: 1, height: 1 };
       hasMask = true;
     });
@@ -207,8 +211,8 @@ export async function createCameraProcessor({
     if (stopped) return;
     processSegmentation(timestamp);
 
-    const sourceWidth = sourceVideo.videoWidth || OUTPUT_WIDTH;
-    const sourceHeight = sourceVideo.videoHeight || OUTPUT_HEIGHT;
+    const sourceWidth = sourceVideo.videoWidth || nativeWidth;
+    const sourceHeight = sourceVideo.videoHeight || nativeHeight;
     currentCrop.x = lerp(currentCrop.x, targetCrop.x, 0.075);
     currentCrop.y = lerp(currentCrop.y, targetCrop.y, 0.075);
     currentCrop.width = lerp(currentCrop.width, targetCrop.width, 0.075);
@@ -237,7 +241,7 @@ export async function createCameraProcessor({
     const cropY = currentCrop.y * sourceHeight;
     const cropWidth = currentCrop.width * sourceWidth;
     const cropHeight = currentCrop.height * sourceHeight;
-    outputContext.clearRect(0, 0, OUTPUT_WIDTH, OUTPUT_HEIGHT);
+    outputContext.clearRect(0, 0, nativeWidth, nativeHeight);
     outputContext.drawImage(
       drawingSource,
       cropX,
@@ -246,8 +250,8 @@ export async function createCameraProcessor({
       cropHeight,
       0,
       0,
-      OUTPUT_WIDTH,
-      OUTPUT_HEIGHT
+      nativeWidth,
+      nativeHeight
     );
     animationFrame = window.requestAnimationFrame(drawFrame);
   }
@@ -268,13 +272,16 @@ export async function createCameraProcessor({
       autoFrame,
       removeBackground,
       transparentBackground: removeBackground,
+      nativeWidth,
+      nativeHeight,
+      nativeAspectRatio: nativeWidth / nativeHeight,
       processor: 'mediapipe-selfie-segmenter-landscape'
     },
     stop() {
       stopped = true;
       window.cancelAnimationFrame(animationFrame);
       canvasStream.getTracks().forEach((track) => track.stop());
-      outputContext.clearRect(0, 0, OUTPUT_WIDTH, OUTPUT_HEIGHT);
+      outputContext.clearRect(0, 0, nativeWidth, nativeHeight);
     }
   };
 }

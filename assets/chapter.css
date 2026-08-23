@@ -583,10 +583,10 @@ code,
 .scene-recording-video {
   display: block;
   width: 100%;
-  aspect-ratio: 16 / 9;
+  height: auto;
   border-radius: 14px;
   background: #07101c;
-  object-fit: cover;
+  object-fit: contain;
   outline: 1px solid rgba(255, 255, 255, 0.1);
   outline-offset: -1px;
 }

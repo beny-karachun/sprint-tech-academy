@@ -1146,7 +1146,7 @@
       updateCameraEffectsUi('loading');
       setStatus('preparing', 'טוען מצלמה חכמה מקומית…');
       try {
-        const { createCameraProcessor } = await import('./camera-processor.js?v=20260823-9');
+        const { createCameraProcessor } = await import('./camera-processor.js?v=20260823-10');
         state.cameraProcessor = await createCameraProcessor({
           sourceStream: stream,
           sourceVideo: elements.cameraPreview,

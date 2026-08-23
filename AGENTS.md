@@ -66,6 +66,7 @@ These instructions are authoritative for future work in this repository. Apply t
 - Record the processed transparent camera stream for cleanup and publication, while archiving a separate untouched camera master in IndexedDB. Expose a library download action for that raw camera master.
 - Persist the camera-effect switches locally, make them visible only for camera mode, and provide an explicit unprocessed fallback warning if the local model cannot load.
 - Publish camera-effect metadata with the scene. Background-removed video must render as a transparent cutout at the slide's bottom-right, without the standard dark video frame.
+- Preserve the camera's native pixel dimensions and aspect ratio through auto-framing, canvas capture, preview, cleanup, publication, and learner playback. Crop to the source aspect ratio; never stretch a 4:3 or portrait source into 16:9.
 - Keep the presentation preview synchronized with the selected lesson and scene.
 - Preserve access to both the original recording and the DeepFilterNet-cleaned version for A/B comparison.
 - Allow playback of the currently used variant directly from the local library, whether it is the source or cleaned take.
@@ -174,6 +175,7 @@ These instructions are authoritative for future work in this repository. Apply t
 - Increment the shared asset version whenever cached HTML, CSS, JavaScript, JSON, or displayed image behavior changes.
 - When local and Pages renders differ, first compare the deployed commit, Pages build status, response `Last-Modified`/`ETag`, and the actual served asset checksums before changing layout code.
 - Test the normal Pages URL as well as a cache-busted URL after deployment.
+- Keep byte-range (`206 Partial Content`) support enabled for locally served audio and video. Browser media players must be able to seek published WebM files without downloading the entire file or remaining on an undecoded black frame.
 
 ## Validation checklist for every new chapter
 

@@ -96,6 +96,55 @@ async function verifyStudioAudioAvailability() {
         audio.addEventListener('error', () => reject(new Error('Published studio audio did not load')), { once: true });
       });
     }
+    const video = doc.querySelector('.scene-recording-video');
+    let videoFrame = null;
+    if (video) {
+      if (video.readyState < 2) {
+        await new Promise((resolve, reject) => {
+          const timeout = frame.contentWindow.setTimeout(resolve, 5000);
+          video.addEventListener('loadeddata', () => {
+            frame.contentWindow.clearTimeout(timeout);
+            resolve();
+          }, { once: true });
+          video.addEventListener('error', () => reject(new Error('Published studio video did not load')), { once: true });
+        });
+      }
+      const target = Math.min(2, Math.max(0, (video.duration || 0) - 0.05));
+      if (target > 0 && Math.abs(video.currentTime - target) > 0.05) {
+        await new Promise((resolve) => {
+          const timeout = frame.contentWindow.setTimeout(resolve, 3000);
+          video.addEventListener('seeked', () => {
+            frame.contentWindow.clearTimeout(timeout);
+            resolve();
+          }, { once: true });
+          video.currentTime = target;
+        });
+      }
+      const canvas = doc.createElement('canvas');
+      canvas.width = 64;
+      canvas.height = 64;
+      const context = canvas.getContext('2d', { alpha: true, willReadFrequently: true });
+      context.drawImage(video, 0, 0, canvas.width, canvas.height);
+      const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
+      let opaquePixels = 0;
+      let coloredPixels = 0;
+      for (let offset = 0; offset < pixels.length; offset += 4) {
+        if (pixels[offset + 3] > 16) opaquePixels += 1;
+        if (pixels[offset + 3] > 16 && pixels[offset] + pixels[offset + 1] + pixels[offset + 2] > 30) coloredPixels += 1;
+      }
+      videoFrame = {
+        readyState: video.readyState,
+        networkState: video.networkState,
+        errorCode: video.error?.code || null,
+        errorMessage: video.error?.message || null,
+        width: video.videoWidth,
+        height: video.videoHeight,
+        duration: video.duration,
+        currentTime: video.currentTime,
+        opaquePixels,
+        coloredPixels
+      };
+    }
     return {
       mode,
       sceneIndex,
@@ -104,6 +153,7 @@ async function verifyStudioAudioAvailability() {
       source: audio.getAttribute('src') || null,
       videoSource: doc.querySelector('.scene-recording-video')?.getAttribute('src') || null,
       videoMuted: doc.querySelector('.scene-recording-video')?.muted ?? null,
+      videoFrame,
       playerHidden: doc.querySelector('#audio-player').hidden,
       label: doc.querySelector('#audio-source-label').textContent,
       duration: audio.duration || 0
@@ -114,7 +164,10 @@ async function verifyStudioAudioAvailability() {
   } else if (result.playerHidden
     || !result.source?.includes(result.expectedPath)
     || !(result.duration > 0)
-    || (result.expectedVideoPath && (!result.videoSource?.includes(result.expectedVideoPath) || result.videoMuted !== true))
+    || (result.expectedVideoPath && (!result.videoSource?.includes(result.expectedVideoPath)
+      || result.videoMuted !== true
+      || !result.videoFrame
+      || result.videoFrame.coloredPixels < 100))
     || (result.mode === 'partial' && !result.label.includes('הקלטת שקופית'))
     || (result.mode === 'continuous' && result.label !== 'הקלטת האולפן')) {
     throw new Error(`Studio audio availability failed: ${JSON.stringify(result)}`);
