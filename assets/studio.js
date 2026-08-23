@@ -575,8 +575,11 @@
     const actions = document.createElement('div');
     actions.className = 'library-actions';
     actions.append(createLibraryButton('פתיחה', 'open', record.id, 'is-primary'));
+    const recordingHasVideo = record.cleanBlob?.type.startsWith('video/') || Boolean(record.captureMode && record.captureMode !== 'audio');
     const publishLabel = record.cleanBlob
-      ? isPublished ? 'עדכון הגרסה הנקייה' : 'שימוש בגרסה הנקייה'
+      ? recordingHasVideo
+        ? isPublished ? 'עדכון הווידאו והקול' : 'פרסום הווידאו והקול'
+        : isPublished ? 'עדכון הגרסה הנקייה' : 'שימוש בגרסה הנקייה'
       : 'ממתין ל־DeepFilterNet3';
     const publishButton = createLibraryButton(publishLabel, 'publish', record.id, 'is-publish');
     publishButton.disabled = !state.courseAudioAvailable || !record.cleanBlob;
@@ -1125,6 +1128,7 @@
     elements.cleanVideo.hidden = true;
     elements.cleanResult.hidden = true;
     elements.publishClean.disabled = true;
+    elements.publishClean.textContent = 'שימוש בגרסה הנקייה בשקופית';
   }
 
   async function startTake() {
@@ -1406,6 +1410,7 @@
       elements.downloadClean.download = state.cleanedFilename;
       elements.cleanResult.hidden = false;
       elements.publishClean.disabled = !state.courseAudioAvailable;
+      elements.publishClean.textContent = hasVideo ? 'פרסום הווידאו והקול בשקופית' : 'שימוש בגרסה הנקייה בשקופית';
       elements.denoiseStatus.textContent = `הניקוי ${automatic ? 'האוטומטי ' : ''}הסתיים · עוצמה ${strengthLabel} · קול +${state.courseAudioGainDb.toFixed(2)} dB`;
       showToast(automatic ? 'הניקוי האוטומטי הסתיים — הגרסה הנקייה מוכנה' : 'הניקוי הסתיים — הגרסה הנקייה מוכנה');
       elements.cleanResult.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -1489,6 +1494,7 @@
       elements.downloadClean.download = state.cleanedFilename;
       elements.cleanResult.hidden = false;
       elements.publishClean.disabled = !state.courseAudioAvailable;
+      elements.publishClean.textContent = cleanHasVideo ? 'פרסום הווידאו והקול בשקופית' : 'שימוש בגרסה הנקייה בשקופית';
       elements.denoiseStatus.textContent = 'הגרסה הנקייה נטענה מהספרייה המקומית';
     } else {
       elements.denoiseStatus.textContent = state.denoiseAvailable
@@ -1543,6 +1549,10 @@
     const chapterId = resolveRecordChapterId(record);
     if (!chapterId || !record.lessonId) throw new Error('לא ניתן לזהות לאיזה שיעור שייך הטייק');
     const audioBlob = record.cleanBlob;
+    const expectsVideo = record.captureMode === 'camera' || record.captureMode === 'screen' || record.rawBlob.type.startsWith('video/');
+    if (expectsVideo && audioBlob.type.startsWith('audio/')) {
+      throw new Error('הגרסה הנקייה הישנה מכילה קול בלבד. הפעילו „ניקוי מחדש” על טייק הווידאו ורק אחר כך פרסמו אותו.');
+    }
     const isSceneRecording = Number.isInteger(record.sceneIndex);
     setStatus('processing', isSceneRecording ? `מפרסם את שקופית ${record.sceneIndex + 1}…` : 'מפרסם את פס הקול בשיעור…');
 
@@ -1552,7 +1562,8 @@
         'X-Chapter-Id': encodeURIComponent(chapterId),
         'X-Lesson-Id': encodeURIComponent(record.lessonId),
         'X-Take-Id': encodeURIComponent(record.id),
-        'X-Source-Variant': 'clean'
+        'X-Source-Variant': 'clean',
+        'X-Capture-Mode': record.captureMode || (audioBlob.type.startsWith('video/') ? 'camera' : 'audio')
       };
       if (Number(record.cleanGain) > 0) headers['X-Audio-Gain-Applied'] = String(record.cleanGain);
       if (isSceneRecording) {
@@ -1721,7 +1732,8 @@
       const catalog = await response.json();
       if (!Array.isArray(catalog.chapters) || !catalog.chapters.length) throw new Error('לא נמצאו קובצי פרקים בתיקיית content');
       state.courseAudioAvailable = catalog.capabilities?.publishAudio === true
-        && Number(catalog.capabilities?.courseAudioApiVersion) >= 5;
+        && catalog.capabilities?.publishSceneVideo === true
+        && Number(catalog.capabilities?.courseAudioApiVersion) >= 6;
       state.courseAudioGain = Number(catalog.capabilities?.audioGain) || 1.510710494;
       state.courseAudioGainDb = Number(catalog.capabilities?.audioGainDb) || 3.58;
       state.courseAudioRevision = String(catalog.capabilities?.audioRevision || '');

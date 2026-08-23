@@ -59,6 +59,9 @@ These instructions are authoritative for future work in this repository. Apply t
 - Chapter, lesson, and scene selectors must be dynamic so chapters and lessons created later automatically become available.
 - The instructor must be able to choose the exact scene, record it, preview it, clean it, publish it to that scene, and replace or restore the active source.
 - The selected/published take must dynamically become the soundtrack of the corresponding learner lesson/scene.
+- If only some scenes have been published, the learner page must expose each available scene recording on its matching slide and clearly show the published count and which current slide is still missing. Build the continuous lesson track only after every scene is published.
+- When a published scene take contains video and audio, preserve the cleaned WebM alongside the extracted MP3 and display that video as a compact picture-in-picture at the bottom-right of its matching slide. Keep it muted and synchronized to the course audio so sound is never doubled.
+- Detect published video by probing the uploaded media stream, not only by trusting browser MIME metadata. If an older video take has a clean blob containing audio only, require a new DeepFilterNet pass before publication; never silently publish it as video. Bump the studio API capability version when this contract changes so stale server processes force a restart.
 - Keep the presentation preview synchronized with the selected lesson and scene.
 - Preserve access to both the original recording and the DeepFilterNet-cleaned version for A/B comparison.
 - Allow playback of the currently used variant directly from the local library, whether it is the source or cleaned take.

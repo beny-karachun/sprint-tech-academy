@@ -339,66 +339,6 @@
       ],
       "duration": 95.82,
       "source": "clean"
-    },
-    "chapter-01::01-01": {
-      "chapterId": "chapter-01",
-      "lessonId": "01-01",
-      "mode": "scenes",
-      "sceneCount": 6,
-      "scenes": {
-        "5": {
-          "index": 5,
-          "takeId": "7300d14f-e444-48ea-944d-12c2df376e5d",
-          "source": "clean",
-          "audioGain": 1.5107104941530007,
-          "audio": "../audio/studio/chapter-01/01-01-scene-06-20260823T132051380928Z-7300d14f-e44.mp3",
-          "audioUrl": "/audio/studio/chapter-01/01-01-scene-06-20260823T132051380928Z-7300d14f-e44.mp3",
-          "duration": 10.47,
-          "publishedAt": "2026-08-23T13:20:51.846312+00:00"
-        },
-        "1": {
-          "index": 1,
-          "takeId": "5e6ee507-6389-419d-86af-4c18cccca64b",
-          "source": "clean",
-          "audioGain": 1.5107104941530007,
-          "audio": "../audio/studio/chapter-01/01-01-scene-02-20260823T132045429655Z-5e6ee507-638.mp3",
-          "audioUrl": "/audio/studio/chapter-01/01-01-scene-02-20260823T132045429655Z-5e6ee507-638.mp3",
-          "duration": 2.43,
-          "publishedAt": "2026-08-23T13:20:45.775790+00:00"
-        },
-        "2": {
-          "index": 2,
-          "takeId": "7f18f2b0-139e-49a0-b804-b30ad696b81d",
-          "source": "clean",
-          "audioGain": 1.5107104941530007,
-          "audio": "../audio/studio/chapter-01/01-01-scene-03-20260823T132046390858Z-7f18f2b0-139.mp3",
-          "audioUrl": "/audio/studio/chapter-01/01-01-scene-03-20260823T132046390858Z-7f18f2b0-139.mp3",
-          "duration": 1.71,
-          "publishedAt": "2026-08-23T13:20:46.731023+00:00"
-        },
-        "3": {
-          "index": 3,
-          "takeId": "60d607b8-4653-4a95-9355-c46ea8728e2f",
-          "source": "clean",
-          "audioGain": 1.5107104941530007,
-          "audio": "../audio/studio/chapter-01/01-01-scene-04-20260823T132047438951Z-60d607b8-465.mp3",
-          "audioUrl": "/audio/studio/chapter-01/01-01-scene-04-20260823T132047438951Z-60d607b8-465.mp3",
-          "duration": 2.91,
-          "publishedAt": "2026-08-23T13:20:47.791115+00:00"
-        },
-        "4": {
-          "index": 4,
-          "takeId": "b2ddb99e-0295-4f56-b9d6-eebdfb5c63bc",
-          "source": "clean",
-          "audioGain": 1.5107104941530007,
-          "audio": "../audio/studio/chapter-01/01-01-scene-05-20260823T132048291138Z-b2ddb99e-029.mp3",
-          "audioUrl": "/audio/studio/chapter-01/01-01-scene-05-20260823T132048291138Z-b2ddb99e-029.mp3",
-          "duration": 2.13,
-          "publishedAt": "2026-08-23T13:20:48.646106+00:00"
-        }
-      },
-      "complete": false,
-      "publishedAt": "2026-08-23T13:20:51.846312+00:00"
     }
   }
 }

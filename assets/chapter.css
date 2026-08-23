@@ -563,6 +563,40 @@ code,
   text-align: center;
 }
 
+.scene-recording-pip {
+  position: absolute;
+  right: 22px;
+  bottom: 22px;
+  z-index: 8;
+  width: clamp(156px, 24%, 260px);
+  padding: 5px;
+  border-radius: 19px;
+  background: rgba(7, 16, 28, 0.92);
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.1),
+    0 10px 24px -12px rgba(0, 0, 0, 0.72),
+    0 22px 48px -24px rgba(0, 0, 0, 0.62);
+  direction: ltr;
+  pointer-events: none;
+}
+
+.scene-recording-video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 14px;
+  background: #07101c;
+  object-fit: cover;
+  outline: 1px solid rgba(255, 255, 255, 0.1);
+  outline-offset: -1px;
+}
+
+.lesson-stage:fullscreen .scene-recording-pip {
+  right: 28px;
+  bottom: 28px;
+  width: clamp(220px, 22%, 340px);
+}
+
 .live-scene-heading > span,
 .live-kicker {
   display: inline-flex;
@@ -1304,6 +1338,11 @@ code,
   width: 13px;
   font-size: 0.57rem;
   font-variant-numeric: tabular-nums;
+}
+
+.scene-navigation button.is-recorded:not(.is-active) small {
+  color: var(--mint-strong);
+  font-weight: 750;
 }
 
 .scene-navigation button.is-past span {
@@ -3088,6 +3127,18 @@ code,
   .lesson-visual {
     min-height: 430px;
     padding: 16px;
+  }
+
+  .scene-recording-pip {
+    right: 10px;
+    bottom: 10px;
+    width: min(38%, 150px);
+    padding: 4px;
+    border-radius: 16px;
+  }
+
+  .scene-recording-video {
+    border-radius: 12px;
   }
 
   .slide-brand {

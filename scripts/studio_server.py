@@ -164,6 +164,32 @@ def probe_audio_duration(path: Path) -> float:
     return round(duration, 3)
 
 
+def media_has_video(path: Path) -> bool:
+    if not FFPROBE:
+        return False
+    completed = subprocess.run(
+        [
+            FFPROBE,
+            "-v",
+            "error",
+            "-select_streams",
+            "v:0",
+            "-show_entries",
+            "stream=index",
+            "-of",
+            "csv=p=0",
+            str(path),
+        ],
+        cwd=ROOT,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        timeout=60,
+        check=False,
+    )
+    return completed.returncode == 0 and bool(completed.stdout.strip())
+
+
 def resolve_published_audio(reference: str) -> Path:
     resolved = resolve_project_reference(reference, AUDIO_OVERRIDES.parent)
     if not resolved or not resolved.is_file():
@@ -238,7 +264,8 @@ def build_course_catalog() -> dict:
     errors: list[dict] = []
     capabilities = {
         "publishAudio": bool(FFMPEG and FFPROBE),
-        "courseAudioApiVersion": 5,
+        "courseAudioApiVersion": 6,
+        "publishSceneVideo": bool(FFMPEG and FFPROBE),
         "audioGain": COURSE_AUDIO_GAIN,
         "audioGainDb": COURSE_AUDIO_GAIN_DB,
         "audioRevision": audio_override_payload.get("audioRevision", COURSE_AUDIO_REVISION),
@@ -398,6 +425,9 @@ class StudioHandler(SimpleHTTPRequestHandler):
         lesson_id = unquote(self.headers.get("X-Lesson-Id", "").strip())
         take_id = unquote(self.headers.get("X-Take-Id", "take").strip())
         source_variant = self.headers.get("X-Source-Variant", "source").strip()
+        capture_mode = self.headers.get("X-Capture-Mode", "audio").strip().lower()
+        incoming_content_type = self.headers.get("Content-Type", "").strip().lower()
+        expects_video = capture_mode in {"camera", "screen"} or incoming_content_type.startswith("video/")
         incoming_gain = self.headers.get("X-Audio-Gain-Applied")
         lesson_metadata = self.catalog_lesson(chapter_id, lesson_id) if chapter_id and lesson_id else None
         if not lesson_metadata:
@@ -433,12 +463,23 @@ class StudioHandler(SimpleHTTPRequestHandler):
         output_directory = ROOT / "audio" / "studio" / safe_chapter_id
         output_path = output_directory / filename
         staged_output_path = output_directory / f".{filename}.tmp"
+        video_filename = f"{safe_lesson_id}{scene_label}-{timestamp}-{safe_take_id[:12]}.webm"
+        video_output_path: Path | None = None
+        staged_video_path: Path | None = None
         temp_dir = Path(tempfile.mkdtemp(prefix="sprint-publish-audio-"))
 
         try:
             source_path = temp_dir / "recording.media"
             converted_path = temp_dir / filename
             self.receive_upload(source_path, content_length)
+            has_video = media_has_video(source_path)
+            if expects_video and not has_video:
+                raise RuntimeError(
+                    "טייק הווידאו שנבחר מכיל גרסה נקייה של קול בלבד. הפעילו ניקוי מחדש, ואז פרסמו את הווידאו הנקי."
+                )
+            if has_video:
+                video_output_path = output_directory / video_filename
+                staged_video_path = output_directory / f".{video_filename}.tmp"
             required_filter = adjustment_filter(incoming_gain)
             gain_filter = ["-af", required_filter] if required_filter else []
             run_command(
@@ -466,6 +507,9 @@ class StudioHandler(SimpleHTTPRequestHandler):
             output_directory.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(converted_path, staged_output_path)
             os.replace(staged_output_path, output_path)
+            if video_output_path and staged_video_path:
+                shutil.copyfile(source_path, staged_video_path)
+                os.replace(staged_video_path, video_output_path)
             duration = probe_audio_duration(output_path)
             with COURSE_AUDIO_LOCK:
                 overrides = load_audio_overrides()
@@ -481,7 +525,7 @@ class StudioHandler(SimpleHTTPRequestHandler):
                             "sceneCount": scene_count,
                             "scenes": {},
                         }
-                    existing["scenes"][str(scene_index)] = {
+                    scene_publication = {
                         "index": scene_index,
                         "takeId": take_id,
                         "source": source_variant,
@@ -491,6 +535,15 @@ class StudioHandler(SimpleHTTPRequestHandler):
                         "duration": duration,
                         "publishedAt": published_at,
                     }
+                    if video_output_path:
+                        scene_publication.update(
+                            {
+                                "captureMode": capture_mode,
+                                "video": f"../{video_output_path.relative_to(ROOT).as_posix()}",
+                                "videoUrl": project_url(video_output_path),
+                            }
+                        )
+                    existing["scenes"][str(scene_index)] = scene_publication
                     existing["complete"] = all(str(index) in existing["scenes"] for index in range(scene_count))
                     existing["publishedAt"] = published_at
                     for field in ("audio", "audioUrl", "sceneStarts", "sceneDurations", "duration"):
@@ -512,6 +565,14 @@ class StudioHandler(SimpleHTTPRequestHandler):
                         "duration": duration,
                         "publishedAt": published_at,
                     }
+                    if video_output_path:
+                        published.update(
+                            {
+                                "captureMode": capture_mode,
+                                "video": f"../{video_output_path.relative_to(ROOT).as_posix()}",
+                                "videoUrl": project_url(video_output_path),
+                            }
+                        )
                 overrides["lessons"][key] = published
                 write_audio_overrides(overrides)
             self.send_json({"published": published})
@@ -521,6 +582,8 @@ class StudioHandler(SimpleHTTPRequestHandler):
             self.send_json({"error": str(error)}, HTTPStatus.INTERNAL_SERVER_ERROR)
         finally:
             staged_output_path.unlink(missing_ok=True)
+            if staged_video_path:
+                staged_video_path.unlink(missing_ok=True)
             shutil.rmtree(temp_dir, ignore_errors=True)
 
     def apply_audio_gain_upload(self) -> None:

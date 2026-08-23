@@ -57,6 +57,71 @@ async function chapterSnapshot() {
   })()`);
 }
 
+async function verifyStudioAudioAvailability() {
+  const result = await evaluate(`(async () => {
+    const frame = document.querySelector('#course-frame');
+    const doc = frame.contentDocument;
+    const contentUrl = new URL(doc.body.dataset.content, frame.contentWindow.location.href);
+    const chapterContent = await frame.contentWindow.fetch(contentUrl, { cache: 'no-store' }).then((response) => response.json());
+    const overridesUrl = new URL('../content/studio-audio-overrides.json', frame.contentWindow.location.href);
+    const overrides = await frame.contentWindow.fetch(overridesUrl, { cache: 'no-store' }).then((response) => response.json());
+    const lesson = chapterContent.lessons[0];
+    const published = overrides.lessons?.[chapterContent.id + '::' + lesson.id];
+    const audio = doc.querySelector('#lesson-audio');
+    const sceneEntries = Object.entries(published?.scenes || {});
+    const videoEntry = sceneEntries.find(([, scene]) => scene?.video);
+    let mode = 'none';
+    let expectedPath = null;
+    let expectedVideoPath = null;
+    let sceneIndex = null;
+    if (published?.audio) {
+      mode = 'continuous';
+      expectedPath = new URL(published.audio, overridesUrl).pathname;
+      if (videoEntry) {
+        sceneIndex = Number(videoEntry[0]);
+        expectedVideoPath = new URL(videoEntry[1].video, overridesUrl).pathname;
+        doc.querySelector('#scene-navigation button[data-scene="' + sceneIndex + '"]').click();
+      }
+    } else if (sceneEntries.length) {
+      mode = 'partial';
+      const selectedEntry = videoEntry || sceneEntries[0];
+      sceneIndex = Number(selectedEntry[0]);
+      expectedPath = new URL(selectedEntry[1].audio, overridesUrl).pathname;
+      if (selectedEntry[1].video) expectedVideoPath = new URL(selectedEntry[1].video, overridesUrl).pathname;
+      doc.querySelector('#scene-navigation button[data-scene="' + sceneIndex + '"]').click();
+    }
+    if (mode !== 'none' && audio.readyState === 0) {
+      await new Promise((resolve, reject) => {
+        audio.addEventListener('loadedmetadata', resolve, { once: true });
+        audio.addEventListener('error', () => reject(new Error('Published studio audio did not load')), { once: true });
+      });
+    }
+    return {
+      mode,
+      sceneIndex,
+      expectedPath,
+      expectedVideoPath,
+      source: audio.getAttribute('src') || null,
+      videoSource: doc.querySelector('.scene-recording-video')?.getAttribute('src') || null,
+      videoMuted: doc.querySelector('.scene-recording-video')?.muted ?? null,
+      playerHidden: doc.querySelector('#audio-player').hidden,
+      label: doc.querySelector('#audio-source-label').textContent,
+      duration: audio.duration || 0
+    };
+  })()`);
+  if (result.mode === 'none') {
+    if (!result.playerHidden || result.source !== null) throw new Error(`Silent lesson audio state failed: ${JSON.stringify(result)}`);
+  } else if (result.playerHidden
+    || !result.source?.includes(result.expectedPath)
+    || !(result.duration > 0)
+    || (result.expectedVideoPath && (!result.videoSource?.includes(result.expectedVideoPath) || result.videoMuted !== true))
+    || (result.mode === 'partial' && !result.label.includes('הקלטת שקופית'))
+    || (result.mode === 'continuous' && result.label !== 'הקלטת האולפן')) {
+    throw new Error(`Studio audio availability failed: ${JSON.stringify(result)}`);
+  }
+  return result;
+}
+
 async function verifySceneNavigation(sceneIndex, expectedType, expectedCommand) {
   const result = await evaluate(`(() => {
     const doc = document.querySelector('#course-frame').contentDocument;
@@ -97,6 +162,20 @@ async function verifyAudioSceneSync(sceneIndex, expectedType, expectedCommand) {
       });
     }
     const targetTime = starts[${sceneIndex}] + 0.1;
+    if (!audio.seekable.length || audio.seekable.end(audio.seekable.length - 1) < targetTime) {
+      await new Promise((resolve) => {
+        const startedAt = performance.now();
+        const checkSeekable = () => {
+          if ((audio.seekable.length && audio.seekable.end(audio.seekable.length - 1) >= targetTime)
+            || performance.now() - startedAt >= 5000) {
+            resolve();
+          } else {
+            frame.contentWindow.setTimeout(checkSeekable, 50);
+          }
+        };
+        checkSeekable();
+      });
+    }
     await new Promise((resolve) => {
       const timeout = frame.contentWindow.setTimeout(resolve, 1000);
       audio.addEventListener('seeked', () => {
@@ -109,6 +188,10 @@ async function verifyAudioSceneSync(sceneIndex, expectedType, expectedCommand) {
     return {
       type: doc.querySelector('#lesson-visual').dataset.sceneType,
       command: doc.querySelector('.live-typing')?.textContent || '',
+      source: audio.getAttribute('src'),
+      readyState: audio.readyState,
+      seekable: audio.seekable.length ? [audio.seekable.start(0), audio.seekable.end(0)] : [],
+      targetTime,
       currentTime: audio.currentTime,
       duration: audio.duration
     };
@@ -198,13 +281,11 @@ if (chapter01Initial.title !== 'מהו Linux — ומה הוא לא'
   || chapter01Initial.missionCount !== 16
   || chapter01Initial.quizCount !== 16
   || !chapter01Initial.summaryPresent
-  || !chapter01Initial.logoPresent
-  || chapter01Initial.audioSource !== null
-  || !chapter01Initial.audioPlayerHidden
-  || chapter01Initial.audioSourceLabel !== 'טרם פורסמה הקלטה') {
+  || !chapter01Initial.logoPresent) {
   throw new Error(`Chapter 01 initial state failed: ${JSON.stringify(chapter01Initial)}`);
 }
 
+const chapter01AudioAvailability = await verifyStudioAudioAvailability();
 const chapter01Scene = await verifySceneNavigation(4, 'terminal', 'uname -s');
 const chapter01Result = await completeChapter({
   lessonCount: 8,
@@ -250,7 +331,7 @@ const chapter02Result = await completeChapter({
 assertChapterResult(chapter02Result, '100%');
 
 console.log(JSON.stringify({
-  chapter01: { initial: chapter01Initial, scene: chapter01Scene, result: chapter01Result },
+  chapter01: { initial: chapter01Initial, audioAvailability: chapter01AudioAvailability, scene: chapter01Scene, result: chapter01Result },
   chapter02: { initial: chapter02Initial, scene: chapter02Scene, audioSync: chapter02AudioSync, result: chapter02Result }
 }, null, 2));
 socket.close();

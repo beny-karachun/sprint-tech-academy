@@ -186,7 +186,16 @@
   function slideBrandMarkup() {
     return `
       <div class="slide-brand">
-        <img src="../assets/images/logo.png?v=20260823-5" alt="SPRINT Tech Academy — Skills That Work" decoding="async">
+        <img src="../assets/images/logo.png?v=20260823-8" alt="SPRINT Tech Academy — Skills That Work" decoding="async">
+      </div>`;
+  }
+
+  function sceneVideoMarkup(sceneIndex) {
+    const videoSource = content.lessons[currentLesson].sceneVideo?.[sceneIndex];
+    if (!videoSource) return '';
+    return `
+      <div class="scene-recording-pip">
+        <video class="scene-recording-video" src="${videoSource}" muted playsinline preload="auto" aria-label="וידאו המרצה לשקופית ${sceneIndex + 1}"></video>
       </div>`;
   }
 
@@ -330,9 +339,10 @@
   }
 
   function renderSceneNavigation() {
-    const scenes = content.lessons[currentLesson].scenes;
+    const lesson = content.lessons[currentLesson];
+    const scenes = lesson.scenes;
     elements.sceneNavigation.innerHTML = scenes.map((scene, index) => `
-      <button type="button" data-scene="${index}" aria-label="מעבר לסצנה ${index + 1}: ${scene.title}">
+      <button class="${lesson.sceneAudio?.[index] ? 'is-recorded' : ''}" type="button" data-scene="${index}" aria-label="מעבר לסצנה ${index + 1}: ${scene.title}${lesson.sceneAudio?.[index] ? ', הקלטה פורסמה' : ''}">
         <span></span><small>${index + 1}</small>
       </button>`).join('');
     elements.sceneNavigation.querySelectorAll('button').forEach((button) => {
@@ -350,7 +360,7 @@
     if (!force && safeIndex === currentScene) return;
     currentScene = safeIndex;
     const scene = scenes[currentScene];
-    elements.lessonVisual.innerHTML = `${sceneMarkup(scene)}${slideBrandMarkup()}`;
+    elements.lessonVisual.innerHTML = `${sceneMarkup(scene)}${slideBrandMarkup()}${sceneVideoMarkup(currentScene)}`;
     elements.lessonVisual.dataset.sceneType = scene.type;
     elements.sceneCount.textContent = `סצנה ${currentScene + 1} מתוך ${scenes.length}`;
     elements.sceneNavigation.querySelectorAll('button').forEach((button, buttonIndex) => {
@@ -359,6 +369,8 @@
       if (buttonIndex === currentScene) button.setAttribute('aria-current', 'step');
       else button.removeAttribute('aria-current');
     });
+    syncSceneAudio(currentScene);
+    syncSceneVideo(true);
   }
 
   function updateSceneFromTime(time) {
@@ -372,24 +384,66 @@
 
   function resetAudio() {
     elements.audio.pause();
+    if (elements.audio.getAttribute('src')) elements.audio.currentTime = 0;
     elements.audioToggle.classList.remove('is-playing');
     elements.audioToggle.setAttribute('aria-label', 'הפעלת הקריינות');
     elements.audioSeek.value = 0;
     elements.audioCurrent.textContent = '0:00';
+    elements.audioDuration.textContent = '0:00';
+  }
+
+  function loadAudioSource(source) {
+    resetAudio();
+    if (source) {
+      if (elements.audio.getAttribute('src') !== source) elements.audio.src = source;
+      return;
+    }
+    elements.audio.removeAttribute('src');
+    elements.audio.load();
+  }
+
+  function syncSceneAudio(sceneIndex) {
+    const lesson = content.lessons[currentLesson];
+    if (lesson.audio) return;
+    const publishedScenes = lesson.studioAudio?.scenes || {};
+    const publishedCount = Object.keys(publishedScenes).length;
+    const sceneAudio = lesson.sceneAudio?.[sceneIndex] || null;
+    loadAudioSource(sceneAudio);
+    elements.audioPlayer.hidden = !sceneAudio;
+    if (!elements.audioSourceLabel) return;
+    if (sceneAudio) {
+      elements.audioSourceLabel.textContent = `הקלטת שקופית ${sceneIndex + 1} · ${publishedCount}/${lesson.scenes.length} פורסמו`;
+    } else if (publishedCount) {
+      elements.audioSourceLabel.textContent = `שקופית ${sceneIndex + 1} טרם פורסמה · ${publishedCount} מתוך ${lesson.scenes.length} פורסמו`;
+    } else {
+      elements.audioSourceLabel.textContent = 'טרם פורסמה הקלטה';
+    }
+    elements.audioToggle.setAttribute('aria-label', `הפעלת הקלטת שקופית ${sceneIndex + 1}`);
+  }
+
+  function syncSceneVideo(force = false) {
+    const video = elements.lessonVisual.querySelector('.scene-recording-video');
+    if (!video) return;
+    const lesson = content.lessons[currentLesson];
+    const sceneStart = Number(lesson.scenes[currentScene]?.start) || 0;
+    const targetTime = Math.max(0, lesson.audio ? elements.audio.currentTime - sceneStart : elements.audio.currentTime);
+    const applySync = () => {
+      const safeTarget = Number.isFinite(video.duration)
+        ? Math.min(targetTime, Math.max(0, video.duration - 0.05))
+        : targetTime;
+      if (force || Math.abs(video.currentTime - safeTarget) > 0.25) video.currentTime = safeTarget;
+      if (!elements.audio.paused) video.play().catch(() => {});
+    };
+    if (video.readyState >= 1) applySync();
+    else video.addEventListener('loadedmetadata', applySync, { once: true });
   }
 
   function renderLesson(index) {
     currentLesson = Math.max(0, Math.min(content.lessons.length - 1, index));
     const lesson = content.lessons[currentLesson];
-    resetAudio();
     currentScene = -1;
     const hasAudio = Boolean(lesson.audio);
-    if (hasAudio) {
-      elements.audio.src = lesson.audio;
-    } else {
-      elements.audio.removeAttribute('src');
-      elements.audio.load();
-    }
+    loadAudioSource(hasAudio ? lesson.audio : null);
     elements.audioPlayer.hidden = !hasAudio;
     if (elements.audioSourceLabel) {
       elements.audioSourceLabel.textContent = lesson.studioAudio
@@ -950,7 +1004,23 @@
           const overrides = await overridesResponse.json();
           content.lessons.forEach((lesson) => {
             const published = overrides.lessons?.[`${content.id}::${lesson.id}`];
-            if (!published?.audio) return;
+            if (!published) return;
+            lesson.studioAudio = published;
+            lesson.sceneAudio = {};
+            lesson.sceneVideo = {};
+            Object.entries(published.scenes || {}).forEach(([index, scene]) => {
+              if (scene?.audio) {
+                const sceneAudioUrl = new URL(scene.audio, overridesResponse.url);
+                if (overrides.audioRevision) sceneAudioUrl.searchParams.set('audioRevision', overrides.audioRevision);
+                lesson.sceneAudio[index] = sceneAudioUrl.href;
+              }
+              if (scene?.video) {
+                const sceneVideoUrl = new URL(scene.video, overridesResponse.url);
+                if (overrides.audioRevision) sceneVideoUrl.searchParams.set('audioRevision', overrides.audioRevision);
+                lesson.sceneVideo[index] = sceneVideoUrl.href;
+              }
+            });
+            if (!published.audio) return;
             if (Array.isArray(published.sceneStarts) && published.sceneStarts.length === lesson.scenes.length) {
               lesson.scenes.forEach((scene, index) => {
                 scene.start = Number(published.sceneStarts[index]) || 0;
@@ -959,7 +1029,6 @@
             const publishedAudioUrl = new URL(published.audio, overridesResponse.url);
             if (overrides.audioRevision) publishedAudioUrl.searchParams.set('audioRevision', overrides.audioRevision);
             lesson.audio = publishedAudioUrl.href;
-            lesson.studioAudio = published;
           });
         }
       } catch {
@@ -1019,11 +1088,13 @@
   elements.audio.addEventListener('play', () => {
     elements.audioToggle.classList.add('is-playing');
     elements.audioToggle.setAttribute('aria-label', 'השהיית הקריינות');
+    syncSceneVideo(true);
   });
 
   elements.audio.addEventListener('pause', () => {
     elements.audioToggle.classList.remove('is-playing');
     elements.audioToggle.setAttribute('aria-label', 'הפעלת הקריינות');
+    elements.lessonVisual.querySelector('.scene-recording-video')?.pause();
   });
 
   elements.audio.addEventListener('loadedmetadata', () => {
@@ -1034,18 +1105,25 @@
     const percent = elements.audio.duration ? (elements.audio.currentTime / elements.audio.duration) * 100 : 0;
     elements.audioSeek.value = percent;
     elements.audioCurrent.textContent = formatTime(elements.audio.currentTime);
-    updateSceneFromTime(elements.audio.currentTime);
+    if (content.lessons[currentLesson].audio) updateSceneFromTime(elements.audio.currentTime);
+    syncSceneVideo();
   });
 
   elements.audio.addEventListener('ended', () => {
     elements.audioToggle.classList.remove('is-playing');
-    if (!progress.completedLessons[currentLesson]) showToast('סיימתם להאזין — סמנו את השיעור כהושלם');
+    elements.lessonVisual.querySelector('.scene-recording-video')?.pause();
+    if (content.lessons[currentLesson].audio) {
+      if (!progress.completedLessons[currentLesson]) showToast('סיימתם להאזין — סמנו את השיעור כהושלם');
+    } else {
+      showToast(`סיימתם להאזין להקלטת שקופית ${currentScene + 1}`);
+    }
   });
 
   elements.audioSeek.addEventListener('input', () => {
     if (elements.audio.duration) {
       elements.audio.currentTime = (Number(elements.audioSeek.value) / 100) * elements.audio.duration;
-      updateSceneFromTime(elements.audio.currentTime);
+      if (content.lessons[currentLesson].audio) updateSceneFromTime(elements.audio.currentTime);
+      syncSceneVideo(true);
     }
   });
 
