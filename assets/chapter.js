@@ -2,7 +2,8 @@
   const studioPreview = new URLSearchParams(window.location.search).get('studio') === '1';
   if (studioPreview) document.body.classList.add('is-studio-preview');
 
-  const storageKey = 'sprint-linux-pilot-progress';
+  const legacyStorageKey = 'sprint-linux-pilot-progress';
+  let storageKey = document.body.dataset.progressKey || legacyStorageKey;
   const contentPath = document.body.dataset.content;
   const panelMap = {
     lesson: document.querySelector('#lesson-panel'),
@@ -36,6 +37,10 @@
     audioSourceLabel: document.querySelector('#audio-source-label'),
     missionList: document.querySelector('#mission-list'),
     labCount: document.querySelector('#lab-progress-count'),
+    labKicker: document.querySelector('#lab-kicker'),
+    labTitle: document.querySelector('#lab-title'),
+    labDescription: document.querySelector('#lab-description'),
+    missionSummary: document.querySelector('#mission-summary'),
     hintButton: document.querySelector('#hint-button'),
     hintCopy: document.querySelector('#hint-copy'),
     terminalOutput: document.querySelector('#terminal-output'),
@@ -58,9 +63,8 @@
     toastMessage: document.querySelector('#toast-message')
   };
 
-  const labMissionIds = [...elements.missionList.querySelectorAll('[data-mission]')]
-    .map((item) => item.dataset.mission);
-  const labHints = {
+  let labMissionIds = [];
+  let labHints = {
     whoami: 'חשבו על השאלה באנגלית: <code>who am I</code>.',
     'pwd-home': 'השתמשו בפקודה שמדפיסה את ה־working directory.',
     'ls-all': 'שלבו את האפשרויות הקצרות <code>-l</code> ו־<code>-a</code>.',
@@ -91,7 +95,7 @@
 
   function defaultProgress() {
     return {
-      completedLessons: [false, false, false, false],
+      completedLessons: content?.lessons?.map(() => false) || [],
       labMissions: [],
       quizScore: null,
       summaryViewed: false,
@@ -101,8 +105,11 @@
 
   function readProgress() {
     try {
-      const stored = JSON.parse(localStorage.getItem(storageKey));
+      const storedValue = localStorage.getItem(storageKey)
+        || (content?.id === 'chapter-02' ? localStorage.getItem(legacyStorageKey) : null);
+      const stored = JSON.parse(storedValue);
       const restored = { ...defaultProgress(), ...(stored || {}) };
+      restored.completedLessons = content.lessons.map((_, index) => Boolean(restored.completedLessons?.[index]));
       restored.labMissions = Array.isArray(restored.labMissions)
         ? restored.labMissions.filter((mission) => labMissionIds.includes(mission))
         : [];
@@ -115,8 +122,12 @@
   let progress = readProgress();
 
   function calculateProgress() {
-    const lessonPoints = progress.completedLessons.filter(Boolean).length * 10;
-    const labPoints = (progress.labMissions.length / labMissionIds.length) * 35;
+    const lessonPoints = content.lessons.length
+      ? (progress.completedLessons.filter(Boolean).length / content.lessons.length) * 40
+      : 0;
+    const labPoints = labMissionIds.length
+      ? (progress.labMissions.length / labMissionIds.length) * 35
+      : 0;
     const quizPoints = progress.quizScore >= 80 ? 20 : 0;
     const summaryPoints = progress.summaryViewed ? 5 : 0;
     return Math.round(Math.min(100, lessonPoints + labPoints + quizPoints + summaryPoints));
@@ -129,7 +140,7 @@
     } catch {
       // Progress still works for the current session.
     }
-    window.parent.postMessage({ type: 'sprint-course-progress', progress }, '*');
+    window.parent.postMessage({ type: 'sprint-course-progress', chapterId: content?.id, progress }, '*');
     updatePathState();
     if (message) showToast(message);
   }
@@ -174,7 +185,7 @@
   function slideBrandMarkup() {
     return `
       <div class="slide-brand">
-        <img src="../assets/images/logo.png?v=20260823-2" alt="SPRINT Tech Academy — Skills That Work" decoding="async">
+        <img src="../assets/images/logo.png?v=20260823-4" alt="SPRINT Tech Academy — Skills That Work" decoding="async">
       </div>`;
   }
 
@@ -441,6 +452,32 @@
     elements.hintButton.disabled = !nextMission;
   }
 
+  function configureLab() {
+    const groups = Array.isArray(content.lab?.groups) ? content.lab.groups : [];
+    if (groups.length) {
+      elements.missionList.innerHTML = groups.map((group, groupIndex) => {
+        const start = groups.slice(0, groupIndex)
+          .reduce((total, previous) => total + previous.missions.length, 0) + 1;
+        return `
+          <section class="mission-group" aria-labelledby="mission-stage-${groupIndex + 1}">
+            <div class="mission-group-heading"><span>${groupIndex + 1}</span><div><strong id="mission-stage-${groupIndex + 1}">${group.title}</strong><small>${group.subtitle}</small></div></div>
+            <ol class="mission-list" start="${start}">
+              ${group.missions.map((mission) => `
+                <li data-mission="${mission.id}"><span class="mission-check"></span><p>${mission.text}</p></li>`).join('')}
+            </ol>
+          </section>`;
+      }).join('');
+      labHints = Object.fromEntries(groups.flatMap((group) => group.missions)
+        .map((mission) => [mission.id, mission.hint]));
+    }
+    labMissionIds = [...elements.missionList.querySelectorAll('[data-mission]')]
+      .map((item) => item.dataset.mission);
+    if (elements.labKicker && content.lab?.kicker) elements.labKicker.textContent = content.lab.kicker;
+    if (elements.labTitle && content.lab?.title) elements.labTitle.textContent = content.lab.title;
+    if (elements.labDescription && content.lab?.description) elements.labDescription.textContent = content.lab.description;
+    if (elements.missionSummary && content.lab?.summary) elements.missionSummary.textContent = content.lab.summary;
+  }
+
   function updatePathState() {
     let activePathStep = null;
     elements.pathSteps.forEach((step) => {
@@ -614,7 +651,7 @@
   }
 
   function createTerminalState() {
-    return { cwd: '/home/student', history: [], historyIndex: 0 };
+    return { cwd: '/home/student', history: [], historyIndex: 0, flags: {} };
   }
 
   const initialDirectories = {
@@ -672,6 +709,8 @@
     const args = tokens.slice(1);
 
     if (!command) return { output: '' };
+    const configuredResult = executeConfiguredCommand(raw.trim());
+    if (configuredResult) return configuredResult;
     if (command === 'help') return { output: 'Available: pwd, ls, cd, cat, grep, wc, echo, date, whoami, man, history, clear\nRedirection: > overwrite, >> append · Pipe: |' };
     if (command === 'pwd') return { output: terminalState.cwd };
     if (command === 'whoami') return { output: 'student' };
@@ -729,6 +768,31 @@
 
     if (command === 'man') return { output: `Manual page for ${args[0] || 'what?'} is not installed in this simulator.` };
     return { error: `${command}: command not found. Type 'help' to see available commands.` };
+  }
+
+  function matchesPattern(value, pattern) {
+    try {
+      return new RegExp(pattern).test(value);
+    } catch {
+      return false;
+    }
+  }
+
+  function executeConfiguredCommand(command) {
+    const definitions = content?.lab?.commands;
+    if (!Array.isArray(definitions)) return null;
+    const definition = definitions.find((item) => matchesPattern(command, item.match));
+    if (!definition) return null;
+    const missingRequirement = (definition.requires || []).find((flag) => !terminalState.flags[flag]);
+    if (missingRequirement) {
+      return { error: definition.requiresError || 'השלימו תחילה את המשימה הקודמת.' };
+    }
+    (definition.set || []).forEach((flag) => { terminalState.flags[flag] = true; });
+    return {
+      output: definition.output || '',
+      error: definition.error || '',
+      clear: Boolean(definition.clear)
+    };
   }
 
   function normalizeFrom(base, name) {
@@ -804,7 +868,8 @@
   }
 
   function resetTerminalOutput() {
-    elements.terminalOutput.innerHTML = '<p class="terminal-welcome">Sprint Linux Lab · type <strong>help</strong> for available commands.</p>';
+    const welcome = content?.lab?.welcome || 'Sprint Linux Lab · type <strong>help</strong> for available commands.';
+    elements.terminalOutput.innerHTML = `<p class="terminal-welcome">${welcome}</p>`;
   }
 
   function evaluateMissions(command) {
@@ -812,6 +877,15 @@
     const tokens = compact.split(' ');
     const lsFlags = tokens[0] === 'ls' ? tokens.filter((token) => token.startsWith('-')).join('') : '';
     const achieved = [];
+    const configuredMissions = content?.lab?.groups?.flatMap((group) => group.missions) || [];
+    configuredMissions.forEach((mission) => {
+      const requirementsMet = (mission.requires || []).every((flag) => terminalState.flags[flag]);
+      if (requirementsMet && matchesPattern(compact, mission.match)) achieved.push(mission.id);
+    });
+    if (configuredMissions.length) {
+      completeAchievedMissions(achieved);
+      return;
+    }
     if (compact === 'whoami') achieved.push('whoami');
     if (compact === 'pwd' && terminalState.cwd === '/home/student') achieved.push('pwd-home');
     if (tokens[0] === 'ls' && lsFlags.includes('l') && lsFlags.includes('a') && terminalState.cwd === '/home/student') achieved.push('ls-all');
@@ -829,6 +903,10 @@
     if (compact === 'cat status.txt' && files['/home/student/projects/status.txt'] === 'READY\nDONE') achieved.push('verify-status');
     if (compact === 'ls --help') achieved.push('help-ls');
 
+    completeAchievedMissions(achieved);
+  }
+
+  function completeAchievedMissions(achieved) {
     let changed = false;
     achieved.forEach((mission) => {
       if (!progress.labMissions.includes(mission)) {
@@ -847,6 +925,12 @@
       const response = await fetch(contentPath, { cache: 'no-store' });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       content = await response.json();
+      storageKey = document.body.dataset.progressKey || `sprint-linux-progress-${content.id}`;
+      configureLab();
+      progress = readProgress();
+      terminalState = createTerminalState();
+      resetTerminalFileSystem();
+      resetTerminalOutput();
       try {
         const overridesUrl = new URL('studio-audio-overrides.json', response.url);
         const overridesResponse = await fetch(overridesUrl, { cache: 'no-store' });

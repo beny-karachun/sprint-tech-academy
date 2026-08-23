@@ -1,0 +1,1595 @@
+{
+  "id": "chapter-01",
+  "title": "מבוא והתקנה",
+  "lessons": [
+    {
+      "id": "01-01",
+      "type": "תמונה גדולה",
+      "title": "מהו Linux — ומה הוא לא",
+      "summary": "Linux הוא ליבת מערכת הפעלה. ההפצה מוסיפה סביבה, כלי מערכת, מנהל חבילות ועדכונים והופכת את הליבה למערכת שאפשר להתקין ולעבוד בה.",
+      "audio": "../audio/01-01-linux-ecosystem.mp3?v=gain-1.51071-20260823",
+      "visual": "linux-ecosystem",
+      "scenes": [
+        {
+          "start": 0.0,
+          "type": "title",
+          "kicker": "שיעור 1 · יסודות",
+          "title": "Linux הוא עולם שלם — לא מוצר אחד",
+          "subtitle": "נפריד בין הליבה, ההפצה והכלים שרצים מעליה לפני שמתקינים דבר.",
+          "narration": "ברוכים הבאים לקורס. לפני שמורידים קובץ או מריצים מתקין, חשוב להבין מה אנחנו מתקינים. Linux אינו מוצר יחיד עם מהדורה אחת. זהו עולם של מערכות שחולקות ליבה משותפת, ומסביבה בונות חוויות שונות.",
+          "code": "kernel + distribution + tools"
+        },
+        {
+          "start": 17.092,
+          "type": "compare",
+          "kicker": "שני רבדים",
+          "title": "Kernel לעומת Distribution",
+          "caption": "הליבה מנהלת את המחשב; ההפצה אורזת סביבה שלמה שאפשר להתקין ולתחזק.",
+          "narration": "ה־Kernel, או הליבה, מנהל מעבד, זיכרון, התקנים ותהליכים. הפצה, כמו Ubuntu או Fedora, מחברת אל הליבה כלי מערכת, ספריות, מנהל חבילות, מדיניות עדכונים ולעיתים גם שולחן עבודה גרפי.",
+          "cards": [
+            {
+              "label": "הליבה",
+              "title": "Linux Kernel",
+              "body": "מתווכת בין החומרה לתוכניות ומנהלת את משאבי המחשב.",
+              "icon": "chip"
+            },
+            {
+              "label": "המערכת המלאה",
+              "title": "Distribution",
+              "body": "ליבה, כלי GNU, חבילות, מתקין, עדכונים ותמיכה.",
+              "icon": "terminal"
+            }
+          ]
+        },
+        {
+          "start": 34.761,
+          "type": "flow",
+          "kicker": "מלמטה למעלה",
+          "title": "כך השכבות מתחברות",
+          "caption": "התוכנית אינה צריכה לדבר ישירות עם כל דגם של דיסק או כרטיס רשת.",
+          "narration": "בתחתית נמצאת החומרה. מעליה הליבה שמכירה את ההתקנים ומחלקת משאבים. מעל הליבה נמצאים שירותי המערכת, ה־Shell והיישומים. ההפרדה הזו מאפשרת לאותה תוכנה לעבוד על מגוון גדול של מחשבים.",
+          "nodes": [
+            {
+              "title": "חומרה",
+              "body": "CPU, RAM, דיסק ורשת",
+              "icon": "chip"
+            },
+            {
+              "title": "Linux Kernel",
+              "body": "מנהלת התקנים ומשאבים",
+              "icon": "terminal",
+              "accent": true
+            },
+            {
+              "title": "יישומים",
+              "body": "Shell, שרתים וכלי פיתוח",
+              "icon": "window"
+            }
+          ]
+        },
+        {
+          "start": 51.976,
+          "type": "compare",
+          "kicker": "למה התעשייה משתמשת בו",
+          "title": "פתוח, אוטומטי ונמצא בכל מקום",
+          "caption": "שרתים, ענן, קונטיינרים ומערכות משובצות נשענים במידה רבה על Linux.",
+          "narration": "קוד פתוח אינו אומר שאין אחריות או תמיכה מסחרית. הוא אומר שקוד המקור זמין לפי הרישיון. ארגונים בוחרים Linux בזכות אוטומציה, יציבות, מגוון כלים, קהילה גדולה ואפשרות להריץ את אותה סביבת עבודה מקומית ובענן.",
+          "cards": [
+            {
+              "label": "Open source",
+              "title": "שקיפות וגמישות",
+              "body": "אפשר ללמוד, לבדוק, להתאים ולהפיץ בהתאם לרישיון.",
+              "icon": "user"
+            },
+            {
+              "label": "Operations",
+              "title": "אוטומציה בקנה מידה",
+              "body": "ממשק פקודות עקבי מתאים לשרת אחד וגם לאלפים.",
+              "icon": "terminal"
+            }
+          ]
+        },
+        {
+          "start": 69.592,
+          "type": "terminal",
+          "kicker": "המערכת מזהה את עצמה",
+          "title": "הליבה וההפצה הן לא אותו נתון",
+          "caption": "הפלט המדויק ישתנה בין מחשבים, אבל ההבחנה תמיד נשארת.",
+          "narration": "במערכת חיה אפשר לראות את ההפרדה. הפקודה uname מציגה מידע על הליבה. הקובץ os-release מתאר את ההפצה והגרסה. בהמשך נריץ את שתי הבדיקות ונלמד לקרוא את הפלט בלי לנחש.",
+          "lines": [
+            {
+              "kind": "command",
+              "prompt": "student@linux:~$",
+              "text": "uname -s"
+            },
+            {
+              "kind": "output",
+              "text": "Linux"
+            },
+            {
+              "kind": "command",
+              "prompt": "student@linux:~$",
+              "text": "cat /etc/os-release"
+            },
+            {
+              "kind": "output",
+              "text": "NAME=\"Ubuntu\""
+            },
+            {
+              "kind": "output",
+              "text": "VERSION=\"26.04 LTS\""
+            }
+          ]
+        },
+        {
+          "start": 83.44,
+          "type": "recap",
+          "kicker": "לפני שממשיכים",
+          "title": "שלוש שכבות לזכור",
+          "caption": "בשיעור הבא נבחר הפצה שמתאימה ללמידה ולעבודה.",
+          "narration": "נסכם. Linux הוא הליבה, הפצה היא מערכת שלמה סביב הליבה, ויישומים וכלי שורת הפקודה רצים מעליהן. מעכשיו, כשנאמר שמתקינים Linux, נדע שבפועל בוחרים ומתקינים הפצה.",
+          "items": [
+            "Linux הוא Kernel",
+            "Ubuntu היא Distribution",
+            "ה־Shell והיישומים פועלים מעל המערכת"
+          ]
+        }
+      ],
+      "keyPoints": [
+        "Linux הוא שם הליבה, לא שם של הפצה יחידה.",
+        "הפצה משלבת ליבה, כלי מערכת, חבילות, עדכונים ותמיכה.",
+        "<code dir=\"ltr\">uname</code> מתאר את הליבה; <code dir=\"ltr\">/etc/os-release</code> מתאר את ההפצה."
+      ]
+    },
+    {
+      "id": "01-02",
+      "type": "בחירת הפצה",
+      "title": "הפצות, גרסאות וארכיטקטורות",
+      "summary": "לבחירה טובה צריך להתאים את ההפצה למטרה, לבחור ערוץ תמיכה יציב ולהוריד image שמתאים לארכיטקטורת המעבד.",
+      "audio": "../audio/01-02-distributions-architecture.mp3?v=gain-1.51071-20260823",
+      "visual": "distribution-map",
+      "scenes": [
+        {
+          "start": 0.0,
+          "type": "title",
+          "kicker": "שיעור 2 · בחירה נכונה",
+          "title": "לאיזו Linux מתכוונים?",
+          "subtitle": "נבחר הפצה, סוג גרסה וארכיטקטורה שמתאימים למחשב ולמטרת הקורס.",
+          "narration": "אחרי שהפרדנו בין ליבה להפצה, צריך לבחור מערכת מעשית. אין הפצה אחת שטובה לכולם. הבחירה תלויה במטרת המחשב, בקצב העדכונים הרצוי, בתיעוד הזמין ובארכיטקטורת המעבד.",
+          "code": "distro · release · architecture"
+        },
+        {
+          "start": 14.398,
+          "type": "compare",
+          "kicker": "משפחות נפוצות",
+          "title": "אותה ליבה, החלטות שונות",
+          "caption": "בקורס נשתמש ב־Ubuntu LTS, אבל הרעיונות והפקודות הבסיסיות עוברים גם להפצות אחרות.",
+          "narration": "Ubuntu מבוססת על Debian ומציעה תיעוד רחב ותהליך התקנה נגיש. Fedora מביאה טכנולוגיות חדשות מהר יותר ונפוצה בעולם Red Hat. Debian מדגישה יציבות וקהילה. לקורס נבחר Ubuntu LTS כדי לקבל בסיס צפוי ותמיכה ארוכה.",
+          "cards": [
+            {
+              "label": "מסלול הקורס",
+              "title": "Ubuntu LTS",
+              "body": "ידידותית למתחילים, תיעוד רחב ועדכוני אבטחה לאורך זמן.",
+              "code": "ubuntu"
+            },
+            {
+              "label": "חלופות חשובות",
+              "title": "Debian / Fedora",
+              "body": "משפחות שונות עם קצב עדכונים ומנהלי חבילות שונים.",
+              "code": "apt / dnf"
+            }
+          ]
+        },
+        {
+          "start": 32.216,
+          "type": "flow",
+          "kicker": "מדיניות גרסאות",
+          "title": "למה LTS מתאימה ללמידה",
+          "caption": "LTS אינה בהכרח חדשה יותר; היא מתוכננת לתקופת תחזוקה ארוכה וצפויה.",
+          "narration": "מהדורת LTS מתמקדת בתקופת תמיכה ארוכה. מקבלים עדכוני אבטחה ותיקוני תחזוקה בלי להחליף מערכת לעיתים קרובות. מהדורות ביניים עשויות לכלול חידושים מוקדם יותר, אך מחייבות שדרוג תכוף יותר.",
+          "nodes": [
+            {
+              "title": "Release",
+              "body": "גרסה יוצאת",
+              "icon": "window"
+            },
+            {
+              "title": "Security updates",
+              "body": "תיקונים לאורך חיי הגרסה",
+              "icon": "chip",
+              "accent": true
+            },
+            {
+              "title": "Upgrade plan",
+              "body": "שדרוג מתוזמן ולא מפתיע",
+              "icon": "terminal"
+            }
+          ]
+        },
+        {
+          "start": 47.746,
+          "type": "syntax",
+          "kicker": "הקובץ חייב להתאים למעבד",
+          "title": "x86_64 או ARM64",
+          "caption": "בחירה שגויה בארכיטקטורה תמנע מה־image לעלות, עוד לפני תחילת ההתקנה.",
+          "narration": "מחשבי Intel ו־AMD רגילים משתמשים בדרך כלל בארכיטקטורת x86 64, שמופיעה גם בשם amd64. מחשבי Mac מסדרת Apple Silicon משתמשים ב־ARM64, שמופיעה גם בשם aarch64. מורידים image שתואם למעבד המארח.",
+          "tokens": [
+            {
+              "text": "x86_64",
+              "label": "Intel / AMD 64-bit",
+              "tone": "blue"
+            },
+            {
+              "text": "aarch64",
+              "label": "ARM64 / Apple Silicon",
+              "tone": "mint"
+            },
+            {
+              "text": "uname -m",
+              "label": "בדיקה מתוך Linux",
+              "tone": "amber"
+            }
+          ]
+        },
+        {
+          "start": 70.308,
+          "type": "compare",
+          "kicker": "אותה הפצה, שני יעדים",
+          "title": "Desktop או Server",
+          "caption": "לימוד CLI אפשרי בשניהם; ההבדל העיקרי הוא הממשק והחבילות שמותקנות מראש.",
+          "narration": "Ubuntu Desktop כוללת ממשק גרפי ומתאימה למחשב אישי. Ubuntu Server מגיעה בלי שולחן עבודה כברירת מחדל, צורכת פחות משאבים ודומה יותר לשרת ענן. בקורס אפשר לעבוד עם כל אחת, כל עוד יש לנו Shell וגישה לעדכונים.",
+          "cards": [
+            {
+              "label": "מחשב אישי",
+              "title": "Ubuntu Desktop",
+              "body": "ממשק גרפי, דפדפן וכלים למשתמש מקומי.",
+              "icon": "window"
+            },
+            {
+              "label": "שרת או VM קלה",
+              "title": "Ubuntu Server",
+              "body": "סביבת CLI רזה עם פחות חבילות ומשאבים.",
+              "icon": "terminal"
+            }
+          ]
+        },
+        {
+          "start": 87.209,
+          "type": "recap",
+          "kicker": "הבחירה שלנו",
+          "title": "Ubuntu LTS שמתאימה לארכיטקטורה",
+          "caption": "כעת אפשר לבחור איך להריץ אותה בלי לסכן את המחשב הראשי.",
+          "narration": "למסלול הזה נעדיף Ubuntu LTS. נבחר Desktop אם צריך ממשק גרפי, או Server וסביבה קלה אם עובדים רק במסוף. מעל הכול, נוודא שההורדה מתאימה ל־x86 64 או ל־ARM64 של המחשב.",
+          "items": [
+            "הפצה לפי מטרה ותיעוד",
+            "LTS ליציבות ותמיכה ארוכה",
+            "Image לפי ארכיטקטורת המעבד"
+          ]
+        }
+      ],
+      "keyPoints": [
+        "Ubuntu LTS היא ברירת מחדל טובה לקורס בזכות תיעוד ותמיכה ארוכה.",
+        "Desktop כוללת GUI; Server קלה יותר ומתמקדת בשירותים ו־CLI.",
+        "<code dir=\"ltr\">x86_64/amd64</code> ו־<code dir=\"ltr\">ARM64/aarch64</code> הן ארכיטקטורות שונות."
+      ]
+    },
+    {
+      "id": "01-03",
+      "type": "תכנון סביבת עבודה",
+      "title": "איך כדאי להריץ Linux",
+      "summary": "למתחילים עדיפה סביבה מבודדת והפיכה: WSL2 ב־Windows, Multipass ב־macOS או VM. התקנה ישירה ו־dual boot דורשות גיבוי ותכנון מחיצות.",
+      "audio": "../audio/01-03-choose-environment.mp3?v=gain-1.51071-20260823",
+      "visual": "environment-choice",
+      "scenes": [
+        {
+          "start": 0.0,
+          "type": "title",
+          "kicker": "שיעור 3 · החלטה לפני התקנה",
+          "title": "הסביבה הנכונה חוסכת תקלות",
+          "subtitle": "נבחר מסלול לפי מערכת ההפעלה, החומרה ורמת הבידוד הרצויה.",
+          "narration": "אפשר להריץ Linux בכמה דרכים, והבחירה חשובה יותר מהמתקין עצמו. המטרה שלנו היא סביבת תרגול בטוחה, שאפשר למחוק או לשחזר בלי לפגוע במסמכים ובמערכת הראשית.",
+          "code": "host → isolated Linux environment"
+        },
+        {
+          "start": 13.351,
+          "type": "flow",
+          "kicker": "מסלול מומלץ",
+          "title": "בחרו לפי מערכת ההפעלה שלכם",
+          "caption": "מי שכבר עובד על Linux אינו צריך להתקין מערכת נוספת כדי להתחיל את הקורס.",
+          "narration": "אם המחשב כבר מריץ Linux, אפשר להשתמש בו. ב־Windows נמליץ על WSL2: Linux משולבת ונוחה לפיתוח. ב־macOS נמליץ על Multipass, שיוצר מכונת Ubuntu קלה. מי שצריך ממשק גרפי מלא יכול לבחור VM.",
+          "nodes": [
+            {
+              "title": "Windows",
+              "body": "WSL2 + Ubuntu",
+              "icon": "window"
+            },
+            {
+              "title": "macOS",
+              "body": "Multipass + Ubuntu",
+              "icon": "chip",
+              "accent": true
+            },
+            {
+              "title": "Linux / GUI מלא",
+              "body": "קיים או Virtual Machine",
+              "icon": "terminal"
+            }
+          ]
+        },
+        {
+          "start": 35.362,
+          "type": "compare",
+          "kicker": "שתי סביבות בטוחות",
+          "title": "WSL2 לעומת VM",
+          "caption": "שתיהן מבודדות יחסית; VM מדמה מחשב שלם, ו־WSL משתלבת עמוק יותר ב־Windows.",
+          "narration": "WSL2 מהירה לפתיחה ומשתלבת היטב עם Windows, אבל אינה תחליף מושלם לכל תרחיש חומרה או boot. מכונה וירטואלית כוללת דיסק, זיכרון ומערכת אורחת עצמאית יותר, ולכן טובה לתרגול התקנה, snapshots ושירותים.",
+          "cards": [
+            {
+              "label": "Windows development",
+              "title": "WSL2",
+              "body": "הקמה מהירה, גישה נוחה לקבצים וכלי פיתוח.",
+              "code": "wsl --install"
+            },
+            {
+              "label": "בידוד ומערכת מלאה",
+              "title": "Virtual Machine",
+              "body": "חומרה וירטואלית, boot עצמאי ו־snapshot לשחזור.",
+              "code": "ISO → VM"
+            }
+          ]
+        },
+        {
+          "start": 52.917,
+          "type": "compare",
+          "kicker": "מסלול מתקדם",
+          "title": "Native ו־dual boot דורשים זהירות",
+          "caption": "בפרק הזה לא מוחקים דיסק פיזי ולא משנים מחיצות בלי גיבוי ותוכנית שחזור.",
+          "narration": "התקנה ישירה נותנת ל־Linux גישה מלאה לחומרה. Dual boot מאפשר לבחור מערכת בזמן ההפעלה. שני המסלולים כוללים שינוי מחיצות ו־bootloader, ולכן טעות עלולה לפגוע בנתונים. למתחילים עדיף להתחיל בסביבה וירטואלית.",
+          "cards": [
+            {
+              "label": "ביצועים וחומרה",
+              "title": "Native",
+              "body": "מתאים למחשב ייעודי לאחר גיבוי ובדיקת תאימות.",
+              "icon": "chip"
+            },
+            {
+              "label": "שתי מערכות על דיסק",
+              "title": "Dual boot",
+              "body": "דורש מקום פנוי, מחיצות ותוכנית שחזור של ה־boot.",
+              "icon": "window"
+            }
+          ]
+        },
+        {
+          "start": 74.506,
+          "type": "syntax",
+          "kicker": "תקציב סביר ל־VM גרפית",
+          "title": "משאבים שלא יחנקו את המארח",
+          "caption": "אל תקצו ל־VM את כל הליבות או כל הזיכרון; גם מערכת ההפעלה המארחת חייבת להמשיך לעבוד.",
+          "narration": "ל־Ubuntu Desktop נתחיל משתי ליבות, שישה גיגה־בייט זיכרון וכשלושים גיגה־בייט דיסק דינמי, אם החומרה מאפשרת. למערכת Server או Multipass אפשר לרדת. תמיד משאירים למחשב המארח מספיק זיכרון ומעבד.",
+          "tokens": [
+            {
+              "text": "2 CPU",
+              "label": "נקודת פתיחה",
+              "tone": "mint"
+            },
+            {
+              "text": "6 GB RAM",
+              "label": "Ubuntu Desktop",
+              "tone": "blue"
+            },
+            {
+              "text": "30 GB",
+              "label": "דיסק דינמי",
+              "tone": "amber"
+            }
+          ]
+        },
+        {
+          "start": 98.386,
+          "type": "recap",
+          "kicker": "בדיקת מוכנות",
+          "title": "ארבעה דברים לפני שממשיכים",
+          "caption": "אחרי הבדיקה עוברים למסלול ההתקנה שמתאים למחשב שלכם.",
+          "narration": "לפני ההתקנה ודאו שיש גיבוי, מקום פנוי, חיבור אינטרנט והרשאות מנהל. ב־VM וב־WSL צריך גם שווירטואליזציה מופעלת בקושחה. אם אחד מאלה חסר, עוצרים ומתקנים לפני שממשיכים.",
+          "items": [
+            "גיבוי וקבצים חשובים מוגנים",
+            "מקום פנוי ומשאבים מספיקים",
+            "הרשאות מנהל ואינטרנט",
+            "Virtualization מופעלת כשצריך"
+          ]
+        }
+      ],
+      "keyPoints": [
+        "WSL2 היא ברירת מחדל נוחה ב־Windows; Multipass מתאימה ל־macOS.",
+        "VM מתאימה לתרגול מערכת מלאה ולשחזור באמצעות snapshot.",
+        "התקנה פיזית או dual boot דורשות גיבוי, תאימות חומרה ותכנון מחיצות."
+      ]
+    },
+    {
+      "id": "01-04",
+      "type": "התקנה ב־Windows",
+      "title": "Ubuntu על Windows עם WSL2",
+      "summary": "WSL2 מתקינה ליבת Linux והפצת Ubuntu בתוך Windows. ההתקנה מתחילה ב־PowerShell כמנהל ומסתיימת ביצירת משתמש Linux נפרד ואימות גרסת WSL.",
+      "audio": "../audio/01-04-windows-wsl.mp3?v=gain-1.51071-20260823",
+      "visual": "wsl-install",
+      "scenes": [
+        {
+          "start": 0.0,
+          "type": "title",
+          "kicker": "שיעור 4 · Windows",
+          "title": "Linux אמיתית, בתוך Windows",
+          "subtitle": "WSL2 נותנת לנו Ubuntu ו־Bash בלי לנהל VM גרפית או לשנות מחיצות.",
+          "narration": "ב־Windows 11 ובגרסאות נתמכות של Windows 10, WSL2 היא הדרך המהירה להתחיל. היא מריצה ליבת Linux ומאפשרת לעבוד עם Ubuntu ו־Bash לצד כלי Windows, בלי dual boot.",
+          "code": "PowerShell → WSL2 → Ubuntu"
+        },
+        {
+          "start": 19.398,
+          "type": "flow",
+          "kicker": "מה הפקודה עושה",
+          "title": "ארבע פעולות במהלך אחד",
+          "caption": "ייתכן שתידרש הפעלה מחדש לפני ההפעלה הראשונה של Ubuntu.",
+          "narration": "פקודת ההתקנה מפעילה את רכיבי WSL ואת Virtual Machine Platform, מתקינה את רכיב הליבה, מגדירה WSL2 כברירת מחדל ומורידה הפצת Ubuntu. לכן מפעילים אותה מחלון PowerShell עם הרשאות מנהל.",
+          "nodes": [
+            {
+              "title": "Enable",
+              "body": "רכיבי Windows",
+              "icon": "window"
+            },
+            {
+              "title": "Install",
+              "body": "WSL2 ו־Ubuntu",
+              "icon": "chip",
+              "accent": true
+            },
+            {
+              "title": "Restart",
+              "body": "השלמת האתחול",
+              "icon": "terminal"
+            }
+          ]
+        },
+        {
+          "start": 35.617,
+          "type": "terminal",
+          "kicker": "PowerShell כמנהל",
+          "title": "מתקינים Ubuntu במפורש",
+          "caption": "הפקודה רצה ב־PowerShell, לא בתוך Bash.",
+          "narration": "פותחים PowerShell באמצעות Run as administrator. אפשר לראות אילו הפצות זמינות, ואז להתקין Ubuntu. אם WSL עדיין לא מותקנת, גם wsl install ללא שם הפצה מתקינה Ubuntu כברירת מחדל.",
+          "lines": [
+            {
+              "kind": "command",
+              "prompt": "PS C:\\Windows\\System32>",
+              "text": "wsl --list --online"
+            },
+            {
+              "kind": "output",
+              "text": "NAME      FRIENDLY NAME"
+            },
+            {
+              "kind": "output",
+              "text": "Ubuntu   Ubuntu"
+            },
+            {
+              "kind": "command",
+              "prompt": "PS C:\\Windows\\System32>",
+              "text": "wsl --install -d Ubuntu"
+            },
+            {
+              "kind": "output",
+              "text": "The requested operation was successful. Restart may be required."
+            }
+          ]
+        },
+        {
+          "start": 51.668,
+          "type": "terminal",
+          "kicker": "הפעלה ראשונה",
+          "title": "יוצרים משתמש Linux נפרד",
+          "caption": "הסיסמה אינה מציגה כוכביות בזמן ההקלדה — זו התנהגות תקינה במסוף.",
+          "narration": "לאחר ההפעלה מחדש פותחים Ubuntu. בהפעלה הראשונה הקבצים נפרסים ומתבקשים לבחור שם משתמש וסיסמה ל־Linux. אלה אינם חייבים להיות פרטי הכניסה של Windows. המשתמש יקבל אפשרות לבצע פעולות ניהול באמצעות sudo.",
+          "lines": [
+            {
+              "kind": "output",
+              "text": "Installing, this may take a few minutes..."
+            },
+            {
+              "kind": "command",
+              "prompt": "Enter new UNIX username:",
+              "text": "student"
+            },
+            {
+              "kind": "command",
+              "prompt": "New password:",
+              "text": "••••••••"
+            },
+            {
+              "kind": "output",
+              "text": "Installation successful!"
+            },
+            {
+              "kind": "output",
+              "text": "student@windows:~$"
+            }
+          ]
+        },
+        {
+          "start": 70.617,
+          "type": "terminal",
+          "kicker": "בדיקת הצלחה",
+          "title": "מוודאים שזו WSL2 וש־Ubuntu עולה",
+          "caption": "הפקודה הראשונה רצה ב־PowerShell; שתי הבדיקות האחרונות רצות בתוך Ubuntu.",
+          "narration": "בחזרה ב־PowerShell מריצים wsl list verbose ומוודאים שבעמודת VERSION מופיע 2. בתוך Ubuntu בודקים את ההפצה ואת הליבה. אם מתקבל prompt ופקודות מחזירות פלט, הסביבה מוכנה.",
+          "lines": [
+            {
+              "kind": "command",
+              "prompt": "PS C:\\Users\\student>",
+              "text": "wsl --list --verbose"
+            },
+            {
+              "kind": "output",
+              "text": "NAME      STATE    VERSION"
+            },
+            {
+              "kind": "output",
+              "text": "Ubuntu    Running  2"
+            },
+            {
+              "kind": "command",
+              "prompt": "student@windows:~$",
+              "text": "uname -s"
+            },
+            {
+              "kind": "output",
+              "text": "Linux"
+            }
+          ]
+        },
+        {
+          "start": 87.855,
+          "type": "recap",
+          "kicker": "אם משהו נתקע",
+          "title": "שלוש בדיקות לפני חיפוש אקראי",
+          "caption": "אין למחוק הפצה עם unregister בלי להבין שהפעולה מוחקת את מערכת הקבצים שלה.",
+          "narration": "אם ההתקנה נתקעת, בודקים ש־Windows מעודכנת, שווירטואליזציה פעילה ושחלון PowerShell אכן רץ כמנהל. אפשר לנסות web-download לפי תיעוד Microsoft. לעולם לא מריצים wsl unregister כפתרון ניסוי, כי הוא מוחק את נתוני ההפצה.",
+          "items": [
+            "Windows נתמכת ומעודכנת",
+            "Virtualization פעילה",
+            "PowerShell בהרשאות מנהל"
+          ]
+        }
+      ],
+      "keyPoints": [
+        "<code dir=\"ltr\">wsl --install -d Ubuntu</code> רצה ב־PowerShell כמנהל.",
+        "משתמש וסיסמת Linux נפרדים מחשבון Windows.",
+        "<code dir=\"ltr\">wsl --list --verbose</code> מאמת שההפצה משתמשת ב־WSL2."
+      ]
+    },
+    {
+      "id": "01-05",
+      "type": "התקנה ב־macOS",
+      "title": "Ubuntu על macOS עם Multipass",
+      "summary": "Multipass של Canonical יוצר מכונות Ubuntu קלות על Intel ועל Apple Silicon, עם פקודות פשוטות ליצירה, כניסה, עצירה ושחזור.",
+      "audio": "../audio/01-05-macos-multipass.mp3?v=gain-1.51071-20260823",
+      "visual": "multipass-install",
+      "scenes": [
+        {
+          "start": 0.0,
+          "type": "title",
+          "kicker": "שיעור 5 · macOS",
+          "title": "Ubuntu מבודדת בכמה פקודות",
+          "subtitle": "Multipass מורידה image מתאים ויוצרת VM קלה בלי לנהל מתקין גרפי.",
+          "narration": "ב־macOS הדרך הפשוטה לקבל Ubuntu מלאה למסוף היא Multipass מבית Canonical. הוא מנהל מכונות וירטואליות קלות, בוחר image מתאים למחשב ומאפשר ליצור, לעצור ולמחוק סביבת תרגול במהירות.",
+          "code": "Multipass → Ubuntu VM → shell"
+        },
+        {
+          "start": 16.279,
+          "type": "compare",
+          "kicker": "התאמה אוטומטית למעבד",
+          "title": "Intel Mac או Apple Silicon",
+          "caption": "Multipass תומכת בשני הסוגים; בתוך ה־VM הארכיטקטורה תתאים למחשב המארח.",
+          "narration": "ב־Mac עם Intel נקבל מכונת x86 64. ב־Mac עם שבב M נקבל ARM64. לא מעתיקים image של Intel למחשב ARM ומצפים לביצועים רגילים. אחרי הכניסה נבדוק את הארכיטקטורה עם uname minus m.",
+          "cards": [
+            {
+              "label": "Intel Mac",
+              "title": "x86_64",
+              "body": "Image תואמת למעבדי Intel 64-bit.",
+              "code": "uname -m"
+            },
+            {
+              "label": "Apple Silicon",
+              "title": "aarch64",
+              "body": "Image ARM64 טבעית לשבבי M-series.",
+              "code": "uname -m"
+            }
+          ]
+        },
+        {
+          "start": 37.3,
+          "type": "flow",
+          "kicker": "התקנה רשמית",
+          "title": "מורידים, מתקינים, מאשרים",
+          "caption": "ההתקנה דורשת חשבון מנהל ב־macOS והרשאה לרכיב הווירטואליזציה.",
+          "narration": "מורידים את מתקין ה־pkg מהאתר הרשמי של Multipass, מפעילים אותו ומאשרים הרשאות מנהל. לאחר ההתקנה פותחים Terminal של macOS ובודקים שהפקודה multipass version זמינה.",
+          "nodes": [
+            {
+              "title": "Download",
+              "body": "מתקין pkg רשמי",
+              "icon": "window"
+            },
+            {
+              "title": "Install",
+              "body": "אישור מנהל",
+              "icon": "chip",
+              "accent": true
+            },
+            {
+              "title": "Verify",
+              "body": "multipass version",
+              "icon": "terminal"
+            }
+          ]
+        },
+        {
+          "start": 52.059,
+          "type": "terminal",
+          "kicker": "יוצרים מכונת קורס",
+          "title": "שם ברור ומשאבים ידועים",
+          "caption": "ללא ציון image, Multipass משתמשת ב־Ubuntu LTS העדכנית שהיא תומכת בה.",
+          "narration": "ב־Terminal נוודא את הגרסה, ואז ניצור מכונה בשם linux-lab עם שתי ליבות, ארבעה גיגה זיכרון ועשרים וחמישה גיגה דיסק. לסביבת CLI זה מספיק בדרך כלל. ההורדה הראשונה לוקחת יותר זמן.",
+          "lines": [
+            {
+              "kind": "command",
+              "prompt": "macbook:~ student$",
+              "text": "multipass version"
+            },
+            {
+              "kind": "output",
+              "text": "multipass   1.x"
+            },
+            {
+              "kind": "command",
+              "prompt": "macbook:~ student$",
+              "text": "multipass launch --name linux-lab --cpus 2 --memory 4G --disk 25G"
+            },
+            {
+              "kind": "output",
+              "text": "Launched: linux-lab"
+            }
+          ]
+        },
+        {
+          "start": 69.415,
+          "type": "terminal",
+          "kicker": "נכנסים ומאמתים",
+          "title": "ה־prompt מתחלף למכונת Ubuntu",
+          "caption": "exit מחזירה ל־macOS; היא אינה מוחקת ואינה עוצרת את המכונה.",
+          "narration": "multipass list מציגה מצב וכתובת. multipass shell פותחת Shell בתוך המכונה. שינוי ה־prompt מראה שאנחנו כבר ב־Ubuntu, ואז uname ו־os-release מאמתות את המערכת. כדי לחזור ל־macOS מקלידים exit.",
+          "lines": [
+            {
+              "kind": "command",
+              "prompt": "macbook:~ student$",
+              "text": "multipass shell linux-lab"
+            },
+            {
+              "kind": "command",
+              "prompt": "ubuntu@linux-lab:~$",
+              "text": "uname -m"
+            },
+            {
+              "kind": "output",
+              "text": "aarch64"
+            },
+            {
+              "kind": "command",
+              "prompt": "ubuntu@linux-lab:~$",
+              "text": "cat /etc/os-release"
+            },
+            {
+              "kind": "output",
+              "text": "NAME=\"Ubuntu\""
+            }
+          ]
+        },
+        {
+          "start": 91.796,
+          "type": "recap",
+          "kicker": "מחזור החיים",
+          "title": "עוצרים בלי למחוק",
+          "caption": "delete מסמנת למחיקה; purge מסירה לצמיתות. לא משתמשים בהן על מכונה עם עבודה חשובה בלי גיבוי.",
+          "narration": "בסיום אפשר לעצור עם multipass stop ולהפעיל שוב עם start. פקודת delete אינה זהה ל־stop, ו־purge מוחקת לצמיתות מכונות שסומנו למחיקה. לקורס מספיק לשמור את linux-lab ולהחזיר אותה בכל תרגול.",
+          "items": [
+            "stop עוצרת ושומרת את הדיסק",
+            "start מפעילה מכונה קיימת",
+            "delete ו־purge הן פעולות מחיקה"
+          ]
+        }
+      ],
+      "keyPoints": [
+        "Multipass מספקת Ubuntu VM קלה ל־macOS על Intel ועל Apple Silicon.",
+        "<code dir=\"ltr\">multipass shell linux-lab</code> פותחת Shell בתוך המכונה.",
+        "<code dir=\"ltr\">stop</code> שומרת את המכונה; <code dir=\"ltr\">purge</code> עלולה למחוק אותה לצמיתות."
+      ]
+    },
+    {
+      "id": "01-06",
+      "type": "מכונה וירטואלית",
+      "title": "התקנת Ubuntu מ־ISO בתוך VM",
+      "summary": "VM מדמה מחשב מלא. מחברים ISO לכונן הווירטואלי, מתקינים אל דיסק וירטואלי בלבד, מאתחלים ושומרים snapshot נקי לפני התרגול.",
+      "audio": "../audio/01-06-virtual-machine.mp3?v=gain-1.51071-20260823",
+      "visual": "vm-install",
+      "scenes": [
+        {
+          "start": 0.0,
+          "type": "title",
+          "kicker": "שיעור 6 · מסלול אוניברסלי",
+          "title": "מחשב בתוך המחשב",
+          "subtitle": "VirtualBox, UTM וכלי VM אחרים מאפשרים לתרגל boot והתקנה בלי לגעת בדיסק הפיזי.",
+          "narration": "מי שרוצה לראות התקנה מלאה או לעבוד עם שולחן עבודה יכול להשתמש במכונה וירטואלית. התהליך דומה בין VirtualBox, UTM וכלים אחרים: יוצרים חומרה וירטואלית, מחברים ISO ומתקינים לדיסק וירטואלי.",
+          "code": "ISO → virtual hardware → Ubuntu"
+        },
+        {
+          "start": 17.068,
+          "type": "flow",
+          "kicker": "מהו ISO",
+          "title": "Image התקנה, לא קובץ שפותחים רגיל",
+          "caption": "מורידים רק מהאתר הרשמי ובוחרים Desktop או Server וארכיטקטורה מתאימה.",
+          "narration": "קובץ ISO הוא image של מדיית התקנה. מחברים אותו לכונן וירטואלי, וה־VM עולה ממנו כאילו הוכנס דיסק התקנה. לאחר שההתקנה מסתיימת, מנתקים את ה־ISO ועולים מהדיסק הווירטואלי.",
+          "nodes": [
+            {
+              "title": "Download",
+              "body": "Ubuntu ISO רשמי",
+              "icon": "window"
+            },
+            {
+              "title": "Attach",
+              "body": "כונן אופטי וירטואלי",
+              "icon": "chip",
+              "accent": true
+            },
+            {
+              "title": "Boot",
+              "body": "הפעלת המתקין",
+              "icon": "terminal"
+            }
+          ]
+        },
+        {
+          "start": 35.245,
+          "type": "syntax",
+          "kicker": "הגדרות מכונה",
+          "title": "משאבים, דיסק ורשת",
+          "caption": "NAT מספקת גישה לאינטרנט כברירת מחדל בלי לחשוף את המכונה ישירות לרשת המקומית.",
+          "narration": "יוצרים VM מסוג Linux או Ubuntu. ל־Desktop מקצים שתי ליבות, שישה גיגה זיכרון ודיסק דינמי של שלושים גיגה. בוחרים NAT לרשת. אם המארח חלש יותר, משתמשים ב־Server או ב־WSL במקום להקצות כמעט את כל הזיכרון.",
+          "tokens": [
+            {
+              "text": "2 vCPU",
+              "label": "מעבד",
+              "tone": "mint"
+            },
+            {
+              "text": "6 GB",
+              "label": "זיכרון Desktop",
+              "tone": "blue"
+            },
+            {
+              "text": "30 GB dynamic",
+              "label": "דיסק וירטואלי",
+              "tone": "amber"
+            },
+            {
+              "text": "NAT",
+              "label": "רשת",
+              "tone": "white"
+            }
+          ]
+        },
+        {
+          "start": 58.752,
+          "type": "flow",
+          "kicker": "בתוך המתקין",
+          "title": "שפה, מקלדת, דיסק ומשתמש",
+          "caption": "הניסוח המדויק משתנה בין גרסאות, אך ארבע ההחלטות נשארות דומות.",
+          "narration": "במתקין בוחרים שפה ומקלדת, בוחרים התקנה רגילה או מינימלית, מאשרים את יעד הדיסק ויוצרים משתמש. ב־VM חדשה, האפשרות למחוק את הדיסק מתייחסת לדיסק הווירטואלי שיצרנו, לא לדיסק הפיזי של המחשב.",
+          "nodes": [
+            {
+              "title": "Locale",
+              "body": "שפה ומקלדת",
+              "icon": "user"
+            },
+            {
+              "title": "Virtual disk",
+              "body": "היעד המבודד",
+              "icon": "chip",
+              "accent": true
+            },
+            {
+              "title": "Account",
+              "body": "שם משתמש וסיסמה",
+              "icon": "terminal"
+            }
+          ]
+        },
+        {
+          "start": 75.705,
+          "type": "compare",
+          "kicker": "המסך המסוכן ביותר",
+          "title": "דיסק וירטואלי לעומת דיסק פיזי",
+          "caption": "אם לא בטוחים איזה דיסק מוצג — עוצרים. לא מאשרים מחיקה מתוך ניחוש.",
+          "narration": "בתוך VM חדשה נראה בדרך כלל דיסק יחיד בגודל שהקצנו, למשל שלושים גיגה. זו בדיקת ההיגיון החשובה. בהתקנה פיזית יופיע הדיסק האמיתי עם המחיצות והנתונים שלו, ושם מחיקה היא בלתי הפיכה ללא גיבוי.",
+          "cards": [
+            {
+              "label": "בטוח לתרגול",
+              "title": "Virtual disk",
+              "body": "נוצר במיוחד ל־VM וניתן לשחזור או למחיקה.",
+              "code": "30 GB VDI / QCOW2"
+            },
+            {
+              "label": "דורש תוכנית וגיבוי",
+              "title": "Physical disk",
+              "body": "מכיל את מערכת המארח והקבצים האמיתיים.",
+              "code": "/dev/nvme0n1"
+            }
+          ]
+        },
+        {
+          "start": 91.679,
+          "type": "recap",
+          "kicker": "נקודת שחזור",
+          "title": "מעדכנים ואז שומרים snapshot נקי",
+          "caption": "Snapshot אינו תחליף לגיבוי של קבצים חשובים, אבל הוא מצוין לניסויי קורס.",
+          "narration": "אחרי האתחול מוציאים את ה־ISO אם הכלי לא עשה זאת, מעדכנים את המערכת ומתקינים כלי אינטגרציה לפי הצורך. כשהכול תקין, מכבים או שומרים snapshot בשם clean-install. כך אפשר לחזור לבסיס מוכר אחרי ניסוי.",
+          "items": [
+            "מנתקים ISO לאחר ההתקנה",
+            "מאמתים boot מהדיסק הווירטואלי",
+            "שומרים snapshot של מערכת נקייה"
+          ]
+        }
+      ],
+      "keyPoints": [
+        "ISO היא מדיית התקנה שמחברים לכונן וירטואלי.",
+        "ב־VM חדשה, יעד ההתקנה חייב להיות הדיסק הווירטואלי בלבד.",
+        "Snapshot נקי מאפשר לחזור במהירות לסביבה תקינה."
+      ]
+    },
+    {
+      "id": "01-07",
+      "type": "התקנה פיזית",
+      "title": "USB, ‏Try Ubuntu ו־dual boot בטוח",
+      "summary": "התקנה על מחשב אמיתי מתחילה בגיבוי ובדיקת image, ממשיכה דרך USB ומצב ניסיון, ומגיעה למסך המחיצות רק כשמבינים בדיוק איזה דיסק ואיזו אפשרות נבחרו.",
+      "audio": "../audio/01-07-physical-install.mp3?v=gain-1.51071-20260823",
+      "visual": "physical-install",
+      "scenes": [
+        {
+          "start": 0.0,
+          "type": "title",
+          "kicker": "שיעור 7 · התקנה על חומרה אמיתית",
+          "title": "כאן כבר מגנים על נתונים אמיתיים",
+          "subtitle": "התקנה פיזית ו־dual boot אפשריות — אבל דורשות גיבוי, מדיית שחזור וזיהוי ודאי של הדיסק.",
+          "narration": "עד עכשיו עבדנו במסלולים מבודדים. בהתקנה על מחשב אמיתי, מסך אחד שגוי עלול למחוק מערכת וקבצים. לכן התהליך מתחיל בגיבוי שנבדק, מפתח שחזור להצפנת הדיסק ומדיית שחזור של מערכת ההפעלה הקיימת.",
+          "code": "backup → verify → try → install"
+        },
+        {
+          "start": 15.917,
+          "type": "compare",
+          "kicker": "שתי מטרות שונות",
+          "title": "Try Ubuntu לפני Install Ubuntu",
+          "caption": "מצב ניסיון עולה מה־USB ואינו אמור לשנות את הדיסק עד שמפעילים את המתקין במפורש.",
+          "narration": "Try Ubuntu מאפשר לבדוק Wi-Fi, מקלדת, שמע, תצוגה, touchpad ושינה לפני שמתחייבים. Install Ubuntu כותב לדיסק. אם חומרה חיונית אינה עובדת במצב הניסיון, לא ממשיכים בתקווה שההתקנה תפתור אותה מעצמה.",
+          "cards": [
+            {
+              "label": "בדיקת תאימות",
+              "title": "Try Ubuntu",
+              "body": "מערכת חיה מה־USB לבדיקת חומרה ורשת בלי התקנה.",
+              "code": "live session"
+            },
+            {
+              "label": "שינוי הדיסק",
+              "title": "Install Ubuntu",
+              "body": "העתקת המערכת לדיסק ויצירת משתמש, bootloader ומחיצות.",
+              "code": "disk changes"
+            }
+          ]
+        },
+        {
+          "start": 33.079,
+          "type": "flow",
+          "kicker": "מכינים מדיה אמינה",
+          "title": "מורידים, מאמתים וכותבים USB",
+          "caption": "לא מעתיקים את קובץ ה־ISO אל ה־USB כקובץ רגיל; משתמשים ב־image writer שיוצר מדיית boot.",
+          "narration": "מורידים ISO מהאתר הרשמי, משווים את SHA256 לערך שפורסם, ואז כותבים את ה־image ל־USB באמצעות כלי מוכר. האימות מוודא שההורדה לא נפגמה. פעולת הכתיבה מוחקת את ה־USB, ולכן בודקים היטב את הכונן שנבחר.",
+          "nodes": [
+            {
+              "title": "Download",
+              "body": "ISO ממקור רשמי",
+              "icon": "window"
+            },
+            {
+              "title": "Verify",
+              "body": "SHA256 תואם",
+              "icon": "chip",
+              "accent": true
+            },
+            {
+              "title": "Write",
+              "body": "USB bootable",
+              "icon": "terminal"
+            }
+          ]
+        },
+        {
+          "start": 56.199,
+          "type": "syntax",
+          "kicker": "בדיקות לפני boot",
+          "title": "מקום, USB, מתח ושחזור",
+          "caption": "מחשב נייד נשאר מחובר לחשמל, וכל אמצעי ההצפנה והשחזור נגישים גם מחוץ למחשב.",
+          "narration": "ל־Ubuntu Desktop העדכנית בודקים לפחות את דרישות החומרה הרשמיות, מקום פנוי של עשרים וחמישה גיגה או יותר ו־USB מתאים. במחשב מוצפן שומרים recovery key במקום חיצוני. ב־dual boot מפנים מקום מתוך כלי ניהול הדיסקים של המערכת הקיימת, לא באלתור.",
+          "tokens": [
+            {
+              "text": "25+ GB",
+              "label": "מקום פנוי",
+              "tone": "amber"
+            },
+            {
+              "text": "12 GB USB",
+              "label": "מדיית התקנה",
+              "tone": "blue"
+            },
+            {
+              "text": "recovery key",
+              "label": "מחוץ למחשב",
+              "tone": "mint"
+            },
+            {
+              "text": "AC power",
+              "label": "ללא הפסקה",
+              "tone": "white"
+            }
+          ]
+        },
+        {
+          "start": 81.516,
+          "type": "flow",
+          "kicker": "עולים מה־USB",
+          "title": "Boot menu, ניסיון ורק אז מתקין",
+          "caption": "מקש ה־boot menu משתנה בין יצרנים. בוחרים את ה־USB במצב UEFI המתאים למערכת.",
+          "narration": "מאתחלים, פותחים את boot menu של היצרן ובוחרים את ה־USB. קודם נכנסים ל־Try Ubuntu ובודקים חומרה ואינטרנט. רק אחרי שהבדיקה עוברת, מפעילים את המתקין מתוך הסביבה החיה.",
+          "nodes": [
+            {
+              "title": "UEFI boot menu",
+              "body": "בחירת USB",
+              "icon": "chip"
+            },
+            {
+              "title": "Try Ubuntu",
+              "body": "בדיקת חומרה",
+              "icon": "window",
+              "accent": true
+            },
+            {
+              "title": "Installer",
+              "body": "התחלה מודעת",
+              "icon": "terminal"
+            }
+          ]
+        },
+        {
+          "start": 99.286,
+          "type": "compare",
+          "kicker": "מסך המחיצות",
+          "title": "Erase disk או Install alongside",
+          "caption": "Manual partitioning מיועדת למי שכבר מבין partitions, filesystems, mount points ו־bootloader.",
+          "narration": "Erase disk מוחקת את כל היעד ומתאימה רק למחשב ייעודי או לדיסק שמותר למחוק. Install alongside שומרת מערכת קיימת ומקצה מקום ל־Ubuntu, אם המתקין מציע זאת. אם הדיסק, הגדלים או האפשרויות אינם תואמים לתוכנית, עוצרים ולא לוחצים Continue.",
+          "cards": [
+            {
+              "label": "מחשב ייעודי",
+              "title": "Erase disk",
+              "body": "כל הנתונים בדיסק היעד יימחקו. דורש גיבוי ואימות יעד.",
+              "code": "destructive"
+            },
+            {
+              "label": "dual boot",
+              "title": "Install alongside",
+              "body": "שומרת מערכת קיימת ומתקינה Ubuntu במקום הפנוי שזוהה.",
+              "code": "review sizes"
+            }
+          ]
+        },
+        {
+          "start": 120.552,
+          "type": "recap",
+          "kicker": "אתחול ראשון",
+          "title": "מוציאים USB ומוודאים ששתי המערכות עולות",
+          "caption": "אחרי boot תקין עוברים לשיעור האימות, מעדכנים ושומרים גיבוי חדש.",
+          "narration": "בסיום מאתחלים, מוציאים את ה־USB כשהמתקין מבקש ובודקים ש־Ubuntu עולה מהדיסק. ב־dual boot בודקים גם שהמערכת הקודמת עדיין נפתחת ושמפתח השחזור זמין. רק לאחר שתי הבדיקות מכריזים שההתקנה הצליחה.",
+          "items": [
+            "גיבוי ומפתח שחזור נבדקו",
+            "Try Ubuntu אימתה חומרה ורשת",
+            "דיסק ומחיצות תאמו לתוכנית",
+            "כל מערכות ההפעלה עולות לאחר ההתקנה"
+          ]
+        }
+      ],
+      "keyPoints": [
+        "Try Ubuntu היא בדיקת תאימות חשובה לפני כתיבה לדיסק.",
+        "כותבים ISO ל־USB בעזרת image writer ומאמתים SHA256 מול המקור הרשמי.",
+        "במסך המחיצות עוצרים אם הדיסק, הגדלים או אפשרות ההתקנה אינם ברורים."
+      ]
+    },
+    {
+      "id": "01-08",
+      "type": "אימות ותחזוקה",
+      "title": "הפעלה ראשונה: עדכון, בדיקה ופתרון תקלות",
+      "summary": "סביבה מוכנה היא סביבה שאפשר לזהות, לעדכן, למדוד ולחבר לרשת. רצף בדיקות קבוע הופך תקלה עמומה לבעיה ממוקדת.",
+      "audio": "../audio/01-08-first-boot-validation.mp3?v=gain-1.51071-20260823",
+      "visual": "first-boot",
+      "scenes": [
+        {
+          "start": 0.0,
+          "type": "title",
+          "kicker": "שיעור 7 · מוכנים לקורס",
+          "title": "התקנה הסתיימה רק אחרי אימות",
+          "subtitle": "נבדוק זהות, גרסה, עדכונים, משאבים, רשת ומצב שירותים.",
+          "narration": "מסך login או prompt אינם סוף התהליך. סביבה מוכנה צריכה לזהות את עצמה, לקבל עדכונים, לראות משאבים ולהתחבר לרשת. נבנה עכשיו רצף בדיקה קצר שנשתמש בו גם בתקלות עתידיות.",
+          "code": "identify → update → verify → snapshot"
+        },
+        {
+          "start": 13.878,
+          "type": "terminal",
+          "kicker": "זהות המערכת",
+          "title": "מי אני, איזו הפצה ואיזו ארכיטקטורה",
+          "caption": "שומרים את הפלט כשמבקשים עזרה — הוא מונע ניחושים.",
+          "narration": "נתחיל ב־whoami למשתמש, uname minus m לארכיטקטורה, ו־os-release להפצה. שלוש הבדיקות עונות על שאלות בסיסיות: באילו הרשאות אנחנו, אילו חבילות מתאימות למעבד, ולאיזה תיעוד גרסה לפנות.",
+          "lines": [
+            {
+              "kind": "command",
+              "prompt": "student@linux:~$",
+              "text": "whoami"
+            },
+            {
+              "kind": "output",
+              "text": "student"
+            },
+            {
+              "kind": "command",
+              "prompt": "student@linux:~$",
+              "text": "uname -m"
+            },
+            {
+              "kind": "output",
+              "text": "x86_64"
+            },
+            {
+              "kind": "command",
+              "prompt": "student@linux:~$",
+              "text": "cat /etc/os-release"
+            },
+            {
+              "kind": "output",
+              "text": "PRETTY_NAME=\"Ubuntu 26.04 LTS\""
+            }
+          ]
+        },
+        {
+          "start": 33.015,
+          "type": "terminal",
+          "kicker": "שני שלבים שונים",
+          "title": "apt update לפני apt upgrade",
+          "caption": "update מעדכנת את רשימת החבילות; upgrade מתקינה גרסאות חדשות של חבילות שכבר מותקנות.",
+          "narration": "sudo apt update מורידה מידע עדכני ממאגרי החבילות, אך לא משדרגת את התוכנות עצמן. לאחר שהיא מסתיימת בהצלחה, sudo apt upgrade מתקינה את העדכונים הזמינים. קוראים את הסיכום לפני שמאשרים.",
+          "lines": [
+            {
+              "kind": "command",
+              "prompt": "student@linux:~$",
+              "text": "sudo apt update"
+            },
+            {
+              "kind": "output",
+              "text": "Reading package lists... Done"
+            },
+            {
+              "kind": "command",
+              "prompt": "student@linux:~$",
+              "text": "sudo apt upgrade"
+            },
+            {
+              "kind": "output",
+              "text": "0 upgraded, 0 newly installed, 0 to remove."
+            }
+          ]
+        },
+        {
+          "start": 48.701,
+          "type": "terminal",
+          "kicker": "בריאות ומשאבים",
+          "title": "זיכרון, דיסק, רשת ושירותים",
+          "caption": "בדיקה שיטתית מפרידה בין מחסור במשאב, בעיית רשת ובעיית שירות.",
+          "narration": "free minus h מסכמת זיכרון, ו־df minus h מציגה שימוש בדיסקים. ip brief address מציגה ממשקי רשת וכתובות. systemctl is-system-running מחזירה running במערכת תקינה, ולעיתים degraded אם שירות כלשהו נכשל ודורש בדיקה.",
+          "lines": [
+            {
+              "kind": "command",
+              "prompt": "student@linux:~$",
+              "text": "free -h"
+            },
+            {
+              "kind": "output",
+              "text": "Mem:  3.8Gi  620Mi  2.7Gi"
+            },
+            {
+              "kind": "command",
+              "prompt": "student@linux:~$",
+              "text": "df -h /"
+            },
+            {
+              "kind": "output",
+              "text": "/dev/sda2   25G  6.2G   18G  26% /"
+            },
+            {
+              "kind": "command",
+              "prompt": "student@linux:~$",
+              "text": "systemctl is-system-running"
+            },
+            {
+              "kind": "output",
+              "text": "running"
+            }
+          ]
+        },
+        {
+          "start": 66.407,
+          "type": "flow",
+          "kicker": "שיטת פתרון תקלות",
+          "title": "עובדה, בידוד, שינוי אחד",
+          "caption": "לא מריצים רצף פקודות אקראי; כל בדיקה צריכה לענות על שאלה.",
+          "narration": "כשמשהו לא עובד, מתעדים את הודעת השגיאה ואת הפקודה המדויקת. אחר כך מבודדים את השכבה: האם חסר דיסק, אין רשת, repository לא זמין או שירות נכשל. מבצעים שינוי אחד, בודקים שוב ורושמים את התוצאה.",
+          "nodes": [
+            {
+              "title": "Observe",
+              "body": "פקודה ושגיאה מדויקת",
+              "icon": "window"
+            },
+            {
+              "title": "Isolate",
+              "body": "משאב, רשת, חבילה או שירות",
+              "icon": "chip",
+              "accent": true
+            },
+            {
+              "title": "Verify",
+              "body": "שינוי אחד ובדיקה חוזרת",
+              "icon": "terminal"
+            }
+          ]
+        },
+        {
+          "start": 82.195,
+          "type": "recap",
+          "kicker": "קו הסיום",
+          "title": "הסביבה מוכנה לפרק ה־Shell",
+          "caption": "במעבדה נריץ את כל רצף האימות בעצמנו.",
+          "narration": "אם המערכת מזוהה נכון, יש מקום בדיסק, הרשת עובדת, apt מתעדכנת וה־Shell מקבל פקודות, אנחנו מוכנים. כעת שומרים snapshot או גיבוי מתאים, ורק אז עוברים לפרק הבא ולומדים לדבר עם Linux דרך ה־Shell.",
+          "items": [
+            "הפצה וארכיטקטורה מזוהות",
+            "עדכונים, דיסק ורשת תקינים",
+            "נשמרה נקודת שחזור או תוכנית גיבוי"
+          ]
+        }
+      ],
+      "keyPoints": [
+        "אימות מתחיל בזהות מערכת, גרסה וארכיטקטורה.",
+        "<code dir=\"ltr\">apt update</code> מרעננת metadata; <code dir=\"ltr\">apt upgrade</code> מתקינה עדכונים.",
+        "בודקים משאבים ורשת לפני שמאשימים יישום או שירות."
+      ]
+    }
+  ],
+  "lab": {
+    "kicker": "מעבדת מוכנות · 30–40 דקות",
+    "title": "מאמתים סביבת Linux מקצה לקצה",
+    "description": "הריצו 16 בדיקות בארבעה שלבים. המעבדה מדמה Ubuntu חדשה ומוודאת שאתם יודעים לזהות, למדוד, לעדכן ולהכשיר אותה לעבודה.",
+    "summary": "16 משימות בארבעה שלבי אימות",
+    "welcome": "Sprint Setup Lab · type <strong>help</strong> for the validation commands.",
+    "groups": [
+      {
+        "title": "מזהים את המערכת",
+        "subtitle": "ליבה, ארכיטקטורה והפצה",
+        "missions": [
+          {
+            "id": "kernel-name",
+            "text": "הציגו את שם הליבה באמצעות <code>uname</code>.",
+            "hint": "הריצו <code>uname -s</code> כדי להציג את שם ה־kernel.",
+            "match": "^uname -s$"
+          },
+          {
+            "id": "architecture",
+            "text": "בדקו את ארכיטקטורת המעבד של המערכת.",
+            "hint": "האפשרות <code>-m</code> מציגה machine architecture.",
+            "match": "^uname -m$"
+          },
+          {
+            "id": "os-release",
+            "text": "הציגו את פרטי ההפצה מתוך <code>/etc/os-release</code>.",
+            "hint": "השתמשו ב־<code>cat /etc/os-release</code>.",
+            "match": "^cat /etc/os-release$"
+          },
+          {
+            "id": "hostname",
+            "text": "הציגו סיכום של שם המחשב ומערכת ההפעלה.",
+            "hint": "הפקודה <code>hostnamectl</code> מרכזת את שני הנתונים.",
+            "match": "^hostnamectl$"
+          }
+        ]
+      },
+      {
+        "title": "בודקים את סביבת המשתמש",
+        "subtitle": "זהות, מיקום, Shell וזיכרון",
+        "missions": [
+          {
+            "id": "current-user",
+            "text": "בדקו מי המשתמש המחובר.",
+            "hint": "חשבו על הפקודה <code>whoami</code>.",
+            "match": "^whoami$"
+          },
+          {
+            "id": "current-path",
+            "text": "הציגו את הנתיב הנוכחי.",
+            "hint": "השתמשו ב־<code>pwd</code>.",
+            "match": "^pwd$"
+          },
+          {
+            "id": "current-shell",
+            "text": "הציגו את ה־Shell שמוגדר למשתמש.",
+            "hint": "הדפיסו את המשתנה עם <code>echo $SHELL</code>.",
+            "match": "^echo \\$SHELL$"
+          },
+          {
+            "id": "memory",
+            "text": "הציגו זיכרון בפורמט קריא לבני אדם.",
+            "hint": "הריצו <code>free -h</code>.",
+            "match": "^free -h$"
+          }
+        ]
+      },
+      {
+        "title": "בודקים בריאות וקישוריות",
+        "subtitle": "דיסק, כתובת, אינטרנט ושירותים",
+        "missions": [
+          {
+            "id": "disk",
+            "text": "הציגו את השימוש בדיסקים בפורמט קריא.",
+            "hint": "הריצו <code>df -h</code>.",
+            "match": "^df -h$"
+          },
+          {
+            "id": "network-address",
+            "text": "הציגו בקצרה את ממשקי הרשת והכתובות.",
+            "hint": "השתמשו ב־<code>ip -brief address</code>.",
+            "match": "^ip -brief address$"
+          },
+          {
+            "id": "internet",
+            "text": "בדקו קישוריות לכתובת <code>1.1.1.1</code> עם packet אחד.",
+            "hint": "הריצו <code>ping -c 1 1.1.1</code>.",
+            "match": "^ping -c 1 1\\.1\\.1$"
+          },
+          {
+            "id": "system-state",
+            "text": "בדקו אם systemd מדווח שהמערכת פועלת.",
+            "hint": "הריצו <code>systemctl is-system-running</code>.",
+            "match": "^systemctl is-system-running$"
+          }
+        ]
+      },
+      {
+        "title": "מעדכנים ומתקינים כלי",
+        "subtitle": "metadata, חבילות ו־curl",
+        "missions": [
+          {
+            "id": "apt-update",
+            "text": "רעננו את רשימת החבילות הזמינות.",
+            "hint": "הפקודה היא <code>sudo apt update</code>.",
+            "match": "^sudo apt update$",
+            "requires": [
+              "aptUpdated"
+            ]
+          },
+          {
+            "id": "apt-upgrade",
+            "text": "התקינו את עדכוני החבילות ללא שאלה נוספת.",
+            "hint": "הריצו <code>sudo apt upgrade -y</code>.",
+            "match": "^sudo apt upgrade -y$",
+            "requires": [
+              "aptUpgraded"
+            ]
+          },
+          {
+            "id": "install-curl",
+            "text": "התקינו את <code>curl</code> ואשרו אוטומטית.",
+            "hint": "הריצו <code>sudo apt install -y curl</code>.",
+            "match": "^sudo apt install -y curl$",
+            "requires": [
+              "curlInstalled"
+            ]
+          },
+          {
+            "id": "verify-curl",
+            "text": "ודאו שהכלי שהתקנתם זמין והציגו את גרסתו.",
+            "hint": "הריצו <code>curl --version</code>.",
+            "match": "^curl --version$",
+            "requires": [
+              "curlInstalled"
+            ]
+          }
+        ]
+      }
+    ],
+    "commands": [
+      {
+        "match": "^help$",
+        "output": "Available: uname, cat, hostnamectl, whoami, pwd, echo, free, df, ip, ping, systemctl, sudo apt, curl, history, clear"
+      },
+      {
+        "match": "^uname -s$",
+        "output": "Linux"
+      },
+      {
+        "match": "^uname -m$",
+        "output": "x86_64"
+      },
+      {
+        "match": "^cat /etc/os-release$",
+        "output": "PRETTY_NAME=\"Ubuntu 26.04 LTS\"\nNAME=\"Ubuntu\"\nVERSION_ID=\"26.04\"\nID=ubuntu"
+      },
+      {
+        "match": "^hostnamectl$",
+        "output": "Static hostname: linux-lab\nOperating System: Ubuntu 26.04 LTS\nKernel: Linux 7.0.0-generic\nArchitecture: x86-64"
+      },
+      {
+        "match": "^whoami$",
+        "output": "student"
+      },
+      {
+        "match": "^pwd$",
+        "output": "/home/student"
+      },
+      {
+        "match": "^echo \\$SHELL$",
+        "output": "/bin/bash"
+      },
+      {
+        "match": "^free -h$",
+        "output": "               total        used        free      shared  buff/cache   available\nMem:           3.8Gi       620Mi       2.5Gi        32Mi       720Mi       3.0Gi\nSwap:          1.0Gi          0B       1.0Gi"
+      },
+      {
+        "match": "^df -h$",
+        "output": "Filesystem      Size  Used Avail Use% Mounted on\n/dev/sda2        25G  6.2G   18G  26% /\ntmpfs           392M  1.1M  391M   1% /run"
+      },
+      {
+        "match": "^ip -brief address$",
+        "output": "lo               UNKNOWN        127.0.0.1/8 ::1/128\neth0             UP             10.0.2.15/24"
+      },
+      {
+        "match": "^ping -c 1 1\\.1\\.1$",
+        "output": "PING 1.1.1.1 (1.1.1.1) 56(84) bytes of data.\n64 bytes from 1.1.1.1: icmp_seq=1 ttl=57 time=12.4 ms\n\n--- 1.1.1.1 ping statistics ---\n1 packets transmitted, 1 received, 0% packet loss"
+      },
+      {
+        "match": "^systemctl is-system-running$",
+        "output": "running"
+      },
+      {
+        "match": "^sudo apt update$",
+        "output": "Hit:1 http://archive.ubuntu.com/ubuntu resolute InRelease\nGet:2 http://security.ubuntu.com/ubuntu resolute-security InRelease\nReading package lists... Done\nAll packages are up to date.",
+        "set": [
+          "aptUpdated"
+        ]
+      },
+      {
+        "match": "^sudo apt upgrade -y$",
+        "requires": [
+          "aptUpdated"
+        ],
+        "requiresError": "Run 'sudo apt update' first so APT has a current package list.",
+        "output": "Calculating upgrade... Done\n0 upgraded, 0 newly installed, 0 to remove.",
+        "set": [
+          "aptUpgraded"
+        ]
+      },
+      {
+        "match": "^sudo apt install -y curl$",
+        "requires": [
+          "aptUpgraded"
+        ],
+        "requiresError": "Complete the update and upgrade steps before installing curl.",
+        "output": "Reading package lists... Done\nThe following NEW packages will be installed: curl\nSetting up curl... Done",
+        "set": [
+          "curlInstalled"
+        ]
+      },
+      {
+        "match": "^curl --version$",
+        "requires": [
+          "curlInstalled"
+        ],
+        "requiresError": "curl is not installed yet. Use APT to install it first.",
+        "output": "curl 8.14.1 (x86_64-pc-linux-gnu) libcurl/8.14.1 OpenSSL/3.5.0\nRelease-Date: 2026-04-30"
+      }
+    ]
+  },
+  "quiz": [
+    {
+      "question": "מה מתאר המונח Linux באופן המדויק ביותר?",
+      "answers": [
+        "שולחן העבודה של Ubuntu",
+        "ליבת מערכת ההפעלה",
+        "מנהל החבילות apt",
+        "כל מערכת הפעלה בקוד פתוח"
+      ],
+      "correct": 1,
+      "explanation": "Linux היא הליבה. הפצה כמו Ubuntu מוסיפה כלי מערכת, חבילות, מתקין ומדיניות עדכונים."
+    },
+    {
+      "question": "איזה רכיב הופך Kernel למערכת שאפשר להתקין ולתחזק?",
+      "answers": [
+        "Distribution",
+        "ISO בלבד",
+        "Terminal emulator",
+        "CPU architecture"
+      ],
+      "correct": 0,
+      "explanation": "הפצה אורזת ליבה עם כלי מערכת, ספריות, מנהל חבילות, עדכונים ולעיתים GUI."
+    },
+    {
+      "question": "למה Ubuntu LTS מתאימה כברירת מחדל לקורס?",
+      "answers": [
+        "כי לעולם אין בה באגים",
+        "כי היא תמיד ההפצה המהירה ביותר",
+        "בזכות תמיכה ארוכה, יציבות ותיעוד רחב",
+        "כי היא פועלת רק בענן"
+      ],
+      "correct": 2,
+      "explanation": "LTS מתמקדת בתחזוקה ארוכה וצפויה. היא אינה מבטיחה אפס תקלות ואינה האפשרות היחידה."
+    },
+    {
+      "question": "איזו ארכיטקטורת image מתאימה בדרך כלל ל־Mac עם Apple Silicon?",
+      "answers": [
+        "x86 בלבד",
+        "ARM64 / aarch64",
+        "i386",
+        "הארכיטקטורה אינה משנה"
+      ],
+      "correct": 1,
+      "explanation": "שבבי Apple Silicon הם ARM64. image לארכיטקטורה אחרת עלולה לא לעלות או לדרוש emulation."
+    },
+    {
+      "question": "מהי סביבת ברירת המחדל המומלצת בקורס למשתמש Windows?",
+      "answers": [
+        "מחיקת Windows",
+        "Dual boot ללא גיבוי",
+        "WSL2 עם Ubuntu",
+        "Docker בלבד ללא Linux"
+      ],
+      "correct": 2,
+      "explanation": "WSL2 מספקת סביבת Linux נוחה ומבודדת יחסית בלי לשנות מחיצות או למחוק את Windows."
+    },
+    {
+      "question": "איזו פקודה מתקינה Ubuntu דרך WSL מ־PowerShell כמנהל?",
+      "answers": [
+        "wsl --install -d Ubuntu",
+        "apt install wsl",
+        "ubuntu --format",
+        "sudo wsl start"
+      ],
+      "correct": 0,
+      "explanation": "הפקודה wsl --install -d Ubuntu רצה ב־PowerShell. sudo ו־apt שייכות לצד Linux לאחר ההתקנה."
+    },
+    {
+      "question": "מה מאמתת הפקודה <code dir=\"ltr\">wsl --list --verbose</code>?",
+      "answers": [
+        "כמה RAM יש ב־Ubuntu",
+        "אילו הפצות מותקנות ובאיזו גרסת WSL הן רצות",
+        "את גרסת Windows בלבד",
+        "את סיסמת משתמש Linux"
+      ],
+      "correct": 1,
+      "explanation": "הפלט כולל את שמות ההפצות, מצבן ועמודת VERSION שמאפשרת לוודא שהן על WSL2."
+    },
+    {
+      "question": "מה עושה <code dir=\"ltr\">multipass stop linux-lab</code>?",
+      "answers": [
+        "מוחקת את ה־VM לצמיתות",
+        "עוצרת את ה־VM ושומרת את הדיסק שלה",
+        "יוצרת snapshot",
+        "משדרגת את Ubuntu"
+      ],
+      "correct": 1,
+      "explanation": "stop עוצרת מכונה קיימת. delete ו־purge הן פעולות מחיקה נפרדות."
+    },
+    {
+      "question": "מהו ISO בתהליך התקנת Ubuntu?",
+      "answers": [
+        "סיסמת root",
+        "Image של מדיית התקנה",
+        "מחיצת swap",
+        "מנהל VM"
+      ],
+      "correct": 1,
+      "explanation": "ISO הוא image שמחברים לכונן וירטואלי או כותבים למדיית boot כדי להפעיל את המתקין."
+    },
+    {
+      "question": "ב־VM חדשה, מה צריך להיות יעד ההתקנה של Ubuntu?",
+      "answers": [
+        "הדיסק הפיזי של המחשב",
+        "הדיסק הווירטואלי שנוצר ל־VM",
+        "כונן הגיבוי החיצוני",
+        "מחיצת Windows"
+      ],
+      "correct": 1,
+      "explanation": "הדיסק הווירטואלי מבודד את התרגול מהמארח. אם היעד אינו ברור, עוצרים ולא מאשרים מחיקה."
+    },
+    {
+      "question": "מה ההבדל בין <code dir=\"ltr\">apt update</code> ל־<code dir=\"ltr\">apt upgrade</code>?",
+      "answers": [
+        "אין הבדל",
+        "update מרעננת metadata; upgrade מתקינה עדכונים",
+        "update מוחקת חבילות; upgrade מתקינה Linux",
+        "שתיהן רק מציגות גרסה"
+      ],
+      "correct": 1,
+      "explanation": "מעדכנים קודם את רשימות החבילות, ורק אחר כך מתקינים את הגרסאות החדשות הזמינות."
+    },
+    {
+      "question": "איזו פקודה מזהה את ארכיטקטורת המערכת מתוך Linux?",
+      "answers": [
+        "uname -m",
+        "free -h",
+        "df -h",
+        "whoami"
+      ],
+      "correct": 0,
+      "explanation": "uname -m מחזירה ערך כמו x86_64 או aarch64."
+    },
+    {
+      "question": "איפה נשמר מידע סטנדרטי על שם ההפצה והגרסה?",
+      "answers": [
+        "/etc/os-release",
+        "/home/linux",
+        "/var/cpu",
+        "/boot/password"
+      ],
+      "correct": 0,
+      "explanation": "הקובץ /etc/os-release כולל שדות כמו NAME, VERSION_ID ו־PRETTY_NAME."
+    },
+    {
+      "question": "איזו פקודה בודקת שימוש בדיסקים בפורמט קריא?",
+      "answers": [
+        "free -h",
+        "df -h",
+        "ip -brief address",
+        "hostnamectl"
+      ],
+      "correct": 1,
+      "explanation": "df -h מציגה filesystem, גודל, שימוש, מקום פנוי ו־mount point."
+    },
+    {
+      "question": "<code dir=\"ltr\">systemctl is-system-running</code> החזירה <code dir=\"ltr\">degraded</code>. מה נכון לעשות?",
+      "answers": [
+        "להניח שהכול תקין",
+        "למחוק את המערכת",
+        "לבדוק אילו units נכשלו לפני שינוי",
+        "להתקין הפצה אחרת מיד"
+      ],
+      "correct": 2,
+      "explanation": "degraded מציין שלפחות unit אחד נכשל. אוספים עובדות ומזהים את השירות לפני שמבצעים תיקון."
+    },
+    {
+      "question": "מהו הסדר הבטוח לפני התקנה פיזית או dual boot?",
+      "answers": [
+        "מחיצות, גיבוי ואז Try Ubuntu",
+        "גיבוי ומפתח שחזור, Try Ubuntu, אימות דיסק ורק אז התקנה",
+        "Erase disk ואז בדיקת Wi-Fi",
+        "התקנה ורק אחריה בדיקת SHA256"
+      ],
+      "correct": 1,
+      "explanation": "מגנים קודם על הנתונים, בודקים תאימות במצב חי ומאשרים יעד דיסק רק כשהוא תואם לתוכנית."
+    }
+  ]
+}

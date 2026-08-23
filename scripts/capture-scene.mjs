@@ -7,7 +7,9 @@ const scene = Number(process.argv[3] || 0);
 const output = process.argv[4] || `/tmp/sprint-scene-${lesson + 1}-${scene + 1}.png`;
 const width = Number(process.argv[5] || 1440);
 const height = Number(process.argv[6] || 1000);
-const pages = await fetch('http://127.0.0.1:9222/json/list').then((response) => response.json());
+const cdpPort = process.env.SPRINT_CDP_PORT || '9222';
+const baseUrl = process.env.SPRINT_BASE_URL || 'http://127.0.0.1:4173/';
+const pages = await fetch(`http://127.0.0.1:${cdpPort}/json/list`).then((response) => response.json());
 const page = pages.find((item) => item.type === 'page');
 if (!page) throw new Error('No Chrome page target found');
 
@@ -34,7 +36,7 @@ function cdp(method, params = {}) {
 }
 
 await cdp('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width < 600 });
-await cdp('Page.navigate', { url: 'http://127.0.0.1:4173/' });
+await cdp('Page.navigate', { url: baseUrl });
 await new Promise((resolve) => setTimeout(resolve, 1500));
 await cdp('Runtime.evaluate', {
   expression: `(() => {

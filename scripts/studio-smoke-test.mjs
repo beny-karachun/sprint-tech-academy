@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 
-const pages = await fetch('http://127.0.0.1:9223/json/list').then((response) => response.json());
+const cdpPort = process.env.SPRINT_CDP_PORT || '9223';
+const baseUrl = process.env.SPRINT_BASE_URL || 'http://127.0.0.1:4173/';
+const pages = await fetch(`http://127.0.0.1:${cdpPort}/json/list`).then((response) => response.json());
 const page = pages.find((item) => item.type === 'page');
 if (!page) throw new Error('No Chrome page target found');
 
@@ -36,12 +38,14 @@ async function evaluate(expression) {
 
 await cdp('Page.enable');
 await cdp('Runtime.enable');
-await cdp('Page.navigate', { url: 'http://127.0.0.1:4173/studio.html' });
+await cdp('Page.navigate', { url: new URL('studio.html', baseUrl).href });
 await new Promise((resolve) => setTimeout(resolve, 1800));
 
 const initial = await evaluate(`(() => {
   const frame = document.querySelector('#presentation-preview');
   return {
+    chapters: document.querySelector('#chapter-select').options.length,
+    chapter: document.querySelector('#chapter-select').selectedOptions[0]?.textContent,
     lessons: document.querySelector('#lesson-select').options.length,
     scenes: document.querySelectorAll('#scene-track button').length,
     promptWords: document.querySelectorAll('#prompt-text .prompt-word').length,
@@ -52,7 +56,7 @@ const initial = await evaluate(`(() => {
   };
 })()`);
 
-if (initial.lessons !== 4 || initial.scenes !== 6 || initial.promptWords < 5 || initial.frameType !== 'title' || !initial.studioPreview) {
+if (initial.chapters !== 2 || !initial.chapter?.includes('מבוא והתקנה') || initial.lessons !== 8 || initial.scenes < 6 || initial.promptWords < 5 || initial.frameType !== 'title' || !initial.studioPreview) {
   throw new Error(`Initial studio state failed: ${JSON.stringify(initial)}`);
 }
 
@@ -63,22 +67,23 @@ const interaction = await evaluate(`(async () => {
   select.dispatchEvent(new Event('change', { bubbles: true }));
   await wait(120);
   document.querySelector('#scene-track button[data-scene="3"]').click();
-  document.querySelector('#pace-control button[data-pace="0.85"]').click();
-  document.querySelector('#sync-control button[data-sync="manual"]').click();
+  const speed = document.querySelector('#teleprompter-speed');
+  speed.value = '150';
+  speed.dispatchEvent(new Event('input', { bubbles: true }));
   await wait(180);
   const frame = document.querySelector('#presentation-preview');
   return {
     lesson: select.value,
     scene: document.querySelector('#scene-eyebrow').textContent,
     activeScene: document.querySelector('#scene-track button.is-active')?.dataset.scene,
-    pace: document.querySelector('#pace-control button.is-active')?.dataset.pace,
-    sync: document.querySelector('#sync-control button.is-active')?.dataset.sync,
+    speed: document.querySelector('#teleprompter-speed').value,
+    speedLabel: document.querySelector('#teleprompter-speed-output').textContent,
     frameType: frame.contentDocument.querySelector('#lesson-visual')?.dataset.sceneType,
     prompt: document.querySelector('#prompt-text').textContent.trim()
   };
 })()`);
 
-if (interaction.lesson !== '2' || interaction.activeScene !== '3' || interaction.pace !== '0.85' || interaction.sync !== 'manual' || interaction.frameType !== 'compare' || !interaction.prompt) {
+if (interaction.lesson !== '2' || interaction.activeScene !== '3' || interaction.speed !== '150' || !interaction.speedLabel.includes('150') || interaction.frameType !== 'compare' || !interaction.prompt) {
   throw new Error(`Studio interaction failed: ${JSON.stringify(interaction)}`);
 }
 

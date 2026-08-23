@@ -1,6 +1,6 @@
 # Sprint Tech Academy — Project Instructions
 
-These instructions are authoritative for future work in this repository. Apply them when generating or modifying chapters, lessons, slides, labs, quizzes, audio, the studio, or the course shell. Use Chapter 02 as the canonical implemented reference unless the user explicitly requests a different direction.
+These instructions are authoritative for future work in this repository. Apply them when generating or modifying chapters, lessons, slides, labs, quizzes, audio, the studio, or the course shell. Use Chapters 01 and 02 as the canonical implemented references unless the user explicitly requests a different direction: Chapter 01 for multi-platform setup, decision lessons, and data-driven labs; Chapter 02 for command demonstrations and per-scene instructor audio.
 
 ## Product direction
 
@@ -147,6 +147,9 @@ These instructions are authoritative for future work in this repository. Apply t
 - Explain these distinctions in the teleprompter as well as showing them visually.
 - `$` commonly represents a regular user's prompt and `#` commonly represents root, while acknowledging prompts can be customized.
 - Verify every command and output locally before teaching it.
+- Keep host commands and guest commands visibly distinct. For example, `wsl` runs in an elevated Windows PowerShell, `multipass` runs in the macOS host terminal, and `apt` runs inside Ubuntu.
+- Treat physical installation and partitioning as destructive-risk material: require a verified backup and recovery key, recommend a live `Try Ubuntu` hardware check, distinguish virtual from physical disks, and tell learners to stop if the target or sizes are unclear.
+- Match installation images to CPU architecture: `x86_64`/`amd64` for typical Intel or AMD 64-bit systems and `aarch64`/`ARM64` for Apple Silicon and other ARM64 hosts.
 
 ## UI and visual quality
 

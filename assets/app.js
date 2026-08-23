@@ -5,20 +5,40 @@
   const closeButtons = document.querySelectorAll('[data-sidebar-close]');
   const sidebarToggle = document.querySelector('#sidebar-toggle');
   const resetButton = document.querySelector('#reset-progress');
+  const chapterButtons = [...document.querySelectorAll('[data-chapter]')];
+  const workspaceKicker = document.querySelector('.workspace-kicker');
+  const workspaceChapterTitle = document.querySelector('.workspace-title > strong');
   const progressBar = document.querySelector('#course-progress-bar');
   const progressLabel = document.querySelector('#course-progress-label');
   const savedState = document.querySelector('#saved-state');
 
-  const storageKey = 'sprint-linux-pilot-progress';
   const sidebarStorageKey = 'sprint-course-sidebar-collapsed';
   let saveTimer;
 
-  function readProgress() {
+  function currentChapterButton() {
+    return chapterButtons.find((button) => button.classList.contains('is-active')) || chapterButtons[0];
+  }
+
+  function progressStorageKey(button = currentChapterButton()) {
+    return button?.dataset.progressKey || 'sprint-linux-pilot-progress';
+  }
+
+  function readProgress(button) {
     try {
-      return JSON.parse(localStorage.getItem(storageKey)) || { percent: 0 };
+      const primary = localStorage.getItem(progressStorageKey(button));
+      const legacy = button?.dataset.chapterId === 'chapter-02'
+        ? localStorage.getItem('sprint-linux-pilot-progress')
+        : null;
+      return JSON.parse(primary || legacy) || { percent: 0 };
     } catch {
       return { percent: 0 };
     }
+  }
+
+  function courseProgress() {
+    if (!chapterButtons.length) return 0;
+    const total = chapterButtons.reduce((sum, button) => sum + (Number(readProgress(button).percent) || 0), 0);
+    return total / chapterButtons.length;
   }
 
   function updateProgress(percent) {
@@ -65,22 +85,48 @@
   });
 
   resetButton.addEventListener('click', () => {
-    const confirmed = window.confirm('לאפס את כל ההתקדמות בפרק הפיילוט?');
+    const activeButton = currentChapterButton();
+    const chapterTitle = activeButton?.dataset.chapterTitle || 'הפרק הנוכחי';
+    const confirmed = window.confirm(`לאפס את כל ההתקדמות בפרק “${chapterTitle}”?`);
     if (!confirmed) return;
-    localStorage.removeItem(storageKey);
-    updateProgress(0);
+    localStorage.removeItem(progressStorageKey(activeButton));
+    if (activeButton?.dataset.chapterId === 'chapter-02') localStorage.removeItem('sprint-linux-pilot-progress');
+    updateProgress(courseProgress());
     frame.contentWindow?.postMessage({ type: 'sprint-course-reset' }, '*');
   });
+
+  function loadChapter(button, updateHash = true) {
+    if (!button?.dataset.chapter) return;
+    chapterButtons.forEach((chapterButton) => {
+      const active = chapterButton === button;
+      chapterButton.classList.toggle('is-active', active);
+      if (active) chapterButton.setAttribute('aria-current', 'page');
+      else chapterButton.removeAttribute('aria-current');
+    });
+    const title = button.dataset.chapterTitle || button.querySelector('strong')?.textContent || '';
+    const number = button.dataset.chapterNumber || '';
+    frame.src = button.dataset.chapter;
+    frame.title = `תוכן פרק ${title}`;
+    workspaceKicker.textContent = `פרק ${number}`;
+    workspaceChapterTitle.textContent = title;
+    updateProgress(courseProgress());
+    if (updateHash && button.dataset.chapterId) history.replaceState(null, '', `#${button.dataset.chapterId}`);
+    closeSidebar();
+  }
+
+  chapterButtons.forEach((button) => button.addEventListener('click', () => loadChapter(button)));
 
   window.addEventListener('message', (event) => {
     if (!event.data || event.data.type !== 'sprint-course-progress') return;
     const progress = event.data.progress || { percent: 0 };
+    const chapterButton = chapterButtons.find((button) => button.dataset.chapterId === event.data.chapterId)
+      || currentChapterButton();
     try {
-      localStorage.setItem(storageKey, JSON.stringify(progress));
+      localStorage.setItem(progressStorageKey(chapterButton), JSON.stringify(progress));
     } catch {
       // The course remains usable if storage is unavailable.
     }
-    updateProgress(progress.percent);
+    updateProgress(courseProgress());
     flashSavedState();
   });
 
@@ -91,5 +137,7 @@
     // Use the default expanded state when storage is unavailable.
   }
   setSidebarCollapsed(sidebarCollapsed, false);
-  updateProgress(readProgress().percent);
+  const chapterFromHash = chapterButtons.find((button) => `#${button.dataset.chapterId}` === window.location.hash);
+  if (chapterFromHash && chapterFromHash !== currentChapterButton()) loadChapter(chapterFromHash, false);
+  else updateProgress(courseProgress());
 })();

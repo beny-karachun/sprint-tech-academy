@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="פרק 01: מבוא ל־Linux, בחירת סביבה והתקנת Ubuntu">
+  <title>מבוא והתקנה | Linux Fundamentals</title>
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../assets/chapter.css?v=20260823-4">
+</head>
+<body data-content="../content/chapter-01.json?v=20260823-4" data-progress-key="sprint-linux-progress-chapter-01">
+  <div class="chapter-page">
+    <header class="chapter-hero">
+      <div class="hero-copy stagger-item">
+        <div class="hero-labels">
+          <span class="pilot-badge"><i></i> פרק מלא</span>
+          <span class="chapter-number">01 / 10</span>
+        </div>
+        <h1>מכירים את Linux ומקימים סביבת עבודה בטוחה</h1>
+        <p>מהליבה וההפצות ועד WSL2, Multipass, מכונה וירטואלית ואימות התקנה — בלי לדלג על החלטות חשובות.</p>
+      </div>
+
+      <div class="hero-stats stagger-item" aria-label="נתוני הפרק">
+        <div><strong>8</strong><span>שיעורים קצרים</span></div>
+        <div><strong>1</strong><span>מעבדת מוכנות</span></div>
+        <div><strong>16</strong><span>שאלות סיכום</span></div>
+      </div>
+    </header>
+
+    <nav class="learning-path stagger-item" aria-label="מסלול הלמידה בפרק">
+      <div class="path-scroll" id="path-scroll">
+        <button class="path-step is-active" type="button" data-panel="lesson" data-lesson="0" aria-current="step">
+          <span class="step-state">1</span><span><strong>היכרות</strong><small>Kernel והפצה</small></span>
+        </button>
+        <span class="path-line" aria-hidden="true"></span>
+        <button class="path-step" type="button" data-panel="lesson" data-lesson="1">
+          <span class="step-state">2</span><span><strong>בחירה</strong><small>הפצה וארכיטקטורה</small></span>
+        </button>
+        <span class="path-line" aria-hidden="true"></span>
+        <button class="path-step" type="button" data-panel="lesson" data-lesson="2">
+          <span class="step-state">3</span><span><strong>תכנון</strong><small>WSL, VM או native</small></span>
+        </button>
+        <span class="path-line" aria-hidden="true"></span>
+        <button class="path-step" type="button" data-panel="lesson" data-lesson="3">
+          <span class="step-state">4</span><span><strong>Windows</strong><small>WSL2 + Ubuntu</small></span>
+        </button>
+        <span class="path-line" aria-hidden="true"></span>
+        <button class="path-step" type="button" data-panel="lesson" data-lesson="4">
+          <span class="step-state">5</span><span><strong>macOS</strong><small>Multipass</small></span>
+        </button>
+        <span class="path-line" aria-hidden="true"></span>
+        <button class="path-step" type="button" data-panel="lesson" data-lesson="5">
+          <span class="step-state">6</span><span><strong>מכונה וירטואלית</strong><small>ISO והתקנה</small></span>
+        </button>
+        <span class="path-line" aria-hidden="true"></span>
+        <button class="path-step" type="button" data-panel="lesson" data-lesson="6">
+          <span class="step-state">7</span><span><strong>התקנה פיזית</strong><small>USB ו־dual boot</small></span>
+        </button>
+        <span class="path-line" aria-hidden="true"></span>
+        <button class="path-step" type="button" data-panel="lesson" data-lesson="7">
+          <span class="step-state">8</span><span><strong>הפעלה ראשונה</strong><small>עדכון ואימות</small></span>
+        </button>
+        <span class="path-line" aria-hidden="true"></span>
+        <button class="path-step is-practice" type="button" data-panel="lab">
+          <span class="step-state">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 9 4 12l4 3M16 9l4 3-4 3M14 5l-4 14"/></svg>
+          </span><span><strong>מעבדה</strong><small>16 בדיקות מוכנות</small></span>
+        </button>
+        <span class="path-line" aria-hidden="true"></span>
+        <button class="path-step is-quiz" type="button" data-panel="quiz">
+          <span class="step-state">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a3 3 0 1 1 4.8 2.4c-1.2.9-1.8 1.3-1.8 2.6M12 20h.01"/></svg>
+          </span><span><strong>בדיקת ידע</strong><small>16 שאלות</small></span>
+        </button>
+        <span class="path-line" aria-hidden="true"></span>
+        <button class="path-step is-summary" type="button" data-panel="summary">
+          <span class="step-state">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"/></svg>
+          </span><span><strong>סיכום הפרק</strong><small>מפת החלטה ודף עזר</small></span>
+        </button>
+      </div>
+    </nav>
+
+    <main class="chapter-content">
+      <section class="content-panel is-active" id="lesson-panel" aria-live="polite">
+        <article class="lesson-layout">
+          <div class="lesson-stage">
+            <div class="stage-toolbar">
+              <span class="lesson-count" id="lesson-count">שיעור 1 מתוך 8</span>
+              <span class="scene-count" id="scene-count">סצנה 1 מתוך 6</span>
+              <div class="stage-tools">
+                <span class="audio-label">
+                  <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 8v4h3l4 3V5L7 8H4ZM14 8.2a3 3 0 0 1 0 3.6M16 6a6 6 0 0 1 0 8"/></svg>
+                  <span id="audio-source-label">קריינות עברית</span>
+                </span>
+                <button class="stage-icon-button" id="stage-fullscreen" type="button" aria-label="הצגת השיעור במסך מלא">
+                  <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 3H3v4M13 3h4v4M7 17H3v-4M13 17h4v-4"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <div class="lesson-visual" id="lesson-visual"></div>
+            <nav class="scene-navigation" id="scene-navigation" aria-label="סצנות בשיעור"></nav>
+
+            <div class="audio-player" id="audio-player">
+              <audio id="lesson-audio" preload="metadata"></audio>
+              <button class="play-button" id="audio-toggle" type="button" aria-label="הפעלת הקריינות">
+                <span class="audio-icon audio-icon-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m8 5 11 7-11 7V5Z"/></svg></span>
+                <span class="audio-icon audio-icon-pause" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></span>
+              </button>
+              <div class="audio-timeline">
+                <label class="sr-only" for="audio-seek">מיקום בקריינות</label>
+                <input type="range" id="audio-seek" min="0" max="100" value="0" step="0.1">
+                <div class="time-row"><span id="audio-current">0:00</span><span id="audio-duration">0:00</span></div>
+              </div>
+              <button class="speed-button" id="audio-speed" type="button" aria-label="שינוי מהירות הקריינות">1×</button>
+            </div>
+          </div>
+
+          <aside class="lesson-notes">
+            <span class="lesson-type" id="lesson-type">תמונה גדולה</span>
+            <h2 id="lesson-title">מהו Linux — ומה הוא לא</h2>
+            <p class="lesson-summary" id="lesson-summary"></p>
+            <div class="key-points" id="key-points"></div>
+
+            <details class="transcript-box">
+              <summary>
+                <span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 5h12M4 10h12M4 15h8"/></svg>תמלול מלא</span>
+                <svg class="chevron" viewBox="0 0 20 20" aria-hidden="true"><path d="m6 8 4 4 4-4"/></svg>
+              </summary>
+              <p id="lesson-transcript"></p>
+            </details>
+
+            <div class="lesson-actions">
+              <button class="secondary-button" id="previous-lesson" type="button">
+                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m12.5 4.5-5 5 5 5"/></svg>
+                הקודם
+              </button>
+              <button class="primary-button" id="complete-lesson" type="button">
+                <span id="complete-label">סיימתי, לשיעור הבא</span>
+                <span class="complete-icons" aria-hidden="true">
+                  <svg class="next-icon" viewBox="0 0 20 20"><path d="m7.5 4.5 5 5-5 5"/></svg>
+                  <svg class="check-icon" viewBox="0 0 20 20"><path d="m4.5 10 3.5 3.5 7.5-8"/></svg>
+                </span>
+              </button>
+            </div>
+          </aside>
+        </article>
+      </section>
+
+      <section class="content-panel" id="lab-panel" aria-labelledby="lab-title" hidden>
+        <div class="section-heading">
+          <div>
+            <span class="section-kicker" id="lab-kicker">מעבדת מוכנות · 30–40 דקות</span>
+            <h2 id="lab-title">מאמתים סביבת Linux מקצה לקצה</h2>
+            <p id="lab-description">הריצו את רצף הבדיקות על סביבת Ubuntu המדומה.</p>
+          </div>
+          <div class="lab-score"><strong id="lab-progress-count">0/16</strong><span>משימות</span></div>
+        </div>
+
+        <div class="lab-layout">
+          <aside class="mission-card">
+            <div class="mission-header">
+              <span class="mission-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v14H5zM8 9l2 2-2 2M12 13h4"/></svg></span>
+              <span><strong>מסלול האימות</strong><small id="mission-summary">16 משימות בארבעה שלבים</small></span>
+            </div>
+            <div class="mission-groups" id="mission-list"></div>
+            <button class="hint-button" id="hint-button" type="button" aria-expanded="false" aria-controls="hint-copy">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2a6 6 0 0 0-3.5 10.9V16h7v-3.1A6 6 0 0 0 10 2ZM7 19h6"/></svg>
+              רמז למשימה הבאה
+            </button>
+            <p class="hint-copy" id="hint-copy" hidden></p>
+          </aside>
+
+          <div class="terminal-card" dir="ltr">
+            <div class="terminal-bar">
+              <div class="terminal-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+              <span>student@linux-lab — bash</span>
+              <button type="button" id="terminal-reset">Reset</button>
+            </div>
+            <div class="terminal-output" id="terminal-output" role="log" aria-live="polite">
+              <p class="terminal-welcome">Sprint Setup Lab · type <strong>help</strong> for the validation commands.</p>
+            </div>
+            <form class="terminal-form" id="terminal-form" autocomplete="off">
+              <label for="terminal-input" id="terminal-prompt">student@linux:~$</label>
+              <input id="terminal-input" name="command" type="text" spellcheck="false" autocapitalize="off" aria-describedby="terminal-help">
+              <button type="submit" aria-label="הרצת פקודה"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m6 4 6 6-6 6M12 16h3"/></svg></button>
+            </form>
+            <p class="sr-only" id="terminal-help">הקלידו פקודת Linux ולחצו Enter.</p>
+          </div>
+        </div>
+
+        <div class="panel-footer">
+          <button class="secondary-button" type="button" data-go-lesson="7">חזרה לשיעור 8</button>
+          <button class="primary-button" type="button" id="go-to-quiz">לבדיקת הידע</button>
+        </div>
+      </section>
+
+      <section class="content-panel" id="quiz-panel" aria-labelledby="quiz-title" hidden>
+        <div class="quiz-shell">
+          <div class="section-heading quiz-heading">
+            <div>
+              <span class="section-kicker">בדיקת ידע · ללא הגבלת זמן</span>
+              <h2 id="quiz-title">האם הסביבה באמת מוכנה?</h2>
+              <p>ענו על 16 שאלות. מיד לאחר כל בחירה תקבלו משוב והסבר קצר.</p>
+            </div>
+            <div class="quiz-score" id="quiz-score" hidden><strong>0%</strong><span>הציון שלכם</span></div>
+          </div>
+
+          <form id="quiz-form" class="quiz-form"></form>
+
+          <div class="quiz-actions">
+            <button class="secondary-button" type="button" id="quiz-reset" hidden>ניסיון נוסף</button>
+            <button class="primary-button" type="submit" form="quiz-form" id="quiz-submit">סיום והצגת ציון</button>
+            <button class="primary-button" type="button" id="go-to-summary" hidden>לסיכום הפרק</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="content-panel" id="summary-panel" aria-labelledby="summary-title" hidden>
+        <div class="summary-shell">
+          <div class="section-heading summary-heading">
+            <div>
+              <span class="section-kicker">סיכום פרק 01 · Linux Fundamentals</span>
+              <h2 id="summary-title">מפת הדרך ממחשב ריק לסביבת Linux מוכנה</h2>
+              <p>ההחלטות, מסלולי ההתקנה ופקודות האימות שכדאי לשמור לפני שמתחילים לעבוד ב־Shell.</p>
+            </div>
+            <div class="summary-completion" id="summary-completion"><strong>כמעט שם</strong><span>מצב הפרק</span></div>
+          </div>
+
+          <div class="summary-progress-grid" aria-label="מצב ההתקדמות בפרק">
+            <article><span>שיעורים</span><strong id="summary-lessons">0/8</strong><small>הושלמו</small></article>
+            <article><span>מעבדה</span><strong id="summary-lab">0/16</strong><small>משימות</small></article>
+            <article><span>בדיקת ידע</span><strong id="summary-quiz">—</strong><small>ציון אחרון</small></article>
+          </div>
+
+          <div class="summary-topic-grid">
+            <article class="summary-topic"><span>01</span><div><h3>Linux והפצה</h3><p>הליבה מנהלת משאבים; ההפצה מוסיפה מערכת שלמה, חבילות ועדכונים.</p><code>kernel + distro</code></div></article>
+            <article class="summary-topic"><span>02</span><div><h3>בחירה</h3><p>Ubuntu LTS מתאימה למסלול, וה־image חייבת להתאים לארכיטקטורה.</p><code>x86_64 / aarch64</code></div></article>
+            <article class="summary-topic"><span>03</span><div><h3>סביבה בטוחה</h3><p>מעדיפים WSL2, Multipass או VM לפני שינוי מחיצות של מחשב אמיתי.</p><code>isolated first</code></div></article>
+            <article class="summary-topic"><span>04</span><div><h3>Windows</h3><p>מתקינים WSL2 מ־PowerShell ויוצרים משתמש Linux נפרד.</p><code>wsl --install -d Ubuntu</code></div></article>
+            <article class="summary-topic"><span>05</span><div><h3>macOS</h3><p>Multipass יוצרת Ubuntu VM קלה ומנהלת את מחזור החיים שלה.</p><code>multipass shell linux-lab</code></div></article>
+            <article class="summary-topic"><span>06</span><div><h3>VM ו־ISO</h3><p>מתקינים אל דיסק וירטואלי, מאתחלים ושומרים snapshot נקי.</p><code>ISO → VM → snapshot</code></div></article>
+            <article class="summary-topic"><span>07</span><div><h3>התקנה פיזית</h3><p>מגבים, מאמתים ISO, בודקים חומרה ב־Try Ubuntu ומאשרים דיסק רק בוודאות.</p><code>backup → try → install</code></div></article>
+            <article class="summary-topic"><span>08</span><div><h3>אימות</h3><p>מזהים מערכת, מרעננים חבילות ובודקים משאבים, רשת ושירותים.</p><code>identify → update → verify</code></div></article>
+          </div>
+
+          <section class="summary-reference" aria-labelledby="summary-reference-title">
+            <div class="summary-block-heading"><span>דף עזר</span><h3 id="summary-reference-title">פקודות התקנה ואימות</h3></div>
+            <div class="summary-command-list" dir="ltr">
+              <div><code>wsl --install -d Ubuntu</code><span dir="rtl">התקנת Ubuntu ב־WSL</span></div>
+              <div><code>wsl --list --verbose</code><span dir="rtl">בדיקת הפצות וגרסת WSL</span></div>
+              <div><code>multipass launch --name linux-lab</code><span dir="rtl">יצירת Ubuntu VM ב־macOS</span></div>
+              <div><code>multipass shell linux-lab</code><span dir="rtl">כניסה למכונת Multipass</span></div>
+              <div><code>uname -m</code><span dir="rtl">ארכיטקטורת המערכת</span></div>
+              <div><code>cat /etc/os-release</code><span dir="rtl">שם ההפצה והגרסה</span></div>
+              <div><code>free -h</code><span dir="rtl">מצב הזיכרון</span></div>
+              <div><code>df -h</code><span dir="rtl">שימוש בדיסקים</span></div>
+              <div><code>ip -brief address</code><span dir="rtl">ממשקי רשת וכתובות</span></div>
+              <div><code>sudo apt update</code><span dir="rtl">רענון רשימות חבילות</span></div>
+              <div><code>sudo apt upgrade</code><span dir="rtl">התקנת עדכונים זמינים</span></div>
+              <div><code>systemctl is-system-running</code><span dir="rtl">מצב כללי של שירותי המערכת</span></div>
+            </div>
+          </section>
+
+          <section class="summary-next-step">
+            <div><span class="section-kicker">אתגר סיום</span><h3>הסבירו איזו סביבה הייתם בוחרים — ולמה</h3><p>ציינו מערכת מארחת, ארכיטקטורה, רמת בידוד, משאבים ותוכנית שחזור.</p></div>
+            <code dir="ltr">host → method → distro → verify → snapshot</code>
+          </section>
+
+          <div class="panel-footer summary-actions">
+            <button class="secondary-button" type="button" id="summary-back-to-quiz">חזרה לבדיקת הידע</button>
+            <button class="primary-button" type="button" id="complete-summary">סיימתי את הפרק</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite">
+    <span class="toast-icon"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m4 10 4 4 8-8"/></svg></span>
+    <span id="toast-message">ההתקדמות נשמרה</span>
+  </div>
+
+  <script src="../assets/chapter.js?v=20260823-4"></script>
+</body>
+</html>

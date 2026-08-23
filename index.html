@@ -6,7 +6,7 @@
   <meta name="description" content="Linux Fundamentals — סביבת הלימוד של Sprint Tech Academy">
   <title>Linux Fundamentals | Sprint Tech Academy</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="assets/styles.css?v=20260823-2">
+  <link rel="stylesheet" href="assets/styles.css?v=20260823-4">
 </head>
 <body class="app-body">
   <a class="skip-link" href="#course-frame">דלגו לתוכן השיעור</a>
@@ -15,7 +15,7 @@
     <aside class="course-sidebar" id="course-sidebar" aria-label="תוכן הקורס">
       <div class="brand-row">
         <span class="brand-logo-frame">
-          <img class="brand-logo" src="assets/images/logo.png?v=20260823-2" alt="SPRINT Tech Academy — Skills That Work">
+          <img class="brand-logo" src="assets/images/logo.png?v=20260823-4" alt="SPRINT Tech Academy — Skills That Work">
         </span>
         <button class="icon-button sidebar-close" type="button" aria-label="סגירת תפריט הפרקים" data-sidebar-close>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
@@ -28,7 +28,7 @@
         <p>מהפקודה הראשונה ועד לאבחון תקלות בשרת.</p>
 
         <div class="progress-meta">
-          <span>התקדמות בקורס</span>
+          <span>התקדמות בפרקים הזמינים</span>
           <strong id="course-progress-label">0%</strong>
         </div>
         <div class="progress-track" aria-hidden="true">
@@ -40,14 +40,16 @@
         <p class="nav-heading">תוכנית הקורס</p>
         <ol>
           <li>
-            <button class="chapter-link is-planned" type="button" disabled>
+            <button class="chapter-link is-active" type="button" data-chapter="chapters/01-introduction-installation.html?v=20260823-4" data-chapter-id="chapter-01" data-chapter-number="01" data-chapter-title="מבוא והתקנה" data-progress-key="sprint-linux-progress-chapter-01" aria-current="page">
               <span class="chapter-index">01</span>
-              <span><strong>מבוא והתקנה</strong><small>בקרוב · 45 דקות</small></span>
-              <span class="status-dot" aria-label="מתוכנן"></span>
+              <span><strong>מבוא והתקנה</strong><small>8 שיעורים · מעבדה</small></span>
+              <span class="play-dot" aria-hidden="true">
+                <svg viewBox="0 0 16 16"><path d="m5.4 3.7 6 4.3-6 4.3V3.7Z"/></svg>
+              </span>
             </button>
           </li>
           <li>
-            <button class="chapter-link is-active" type="button" data-chapter="chapters/02-shell-basics.html?v=20260823-2" aria-current="page">
+            <button class="chapter-link" type="button" data-chapter="chapters/02-shell-basics.html?v=20260823-4" data-chapter-id="chapter-02" data-chapter-number="02" data-chapter-title="Shell ופקודות בסיסיות" data-progress-key="sprint-linux-progress-chapter-02">
               <span class="chapter-index">02</span>
               <span><strong>Shell ופקודות בסיסיות</strong><small>פיילוט · 4 שיעורים</small></span>
               <span class="play-dot" aria-hidden="true">
@@ -137,11 +139,11 @@
           <button class="icon-button mobile-menu" type="button" aria-label="פתיחת תפריט הפרקים" aria-controls="course-sidebar" aria-expanded="false" data-sidebar-open>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
           </button>
-          <span class="workspace-kicker">פרק 02</span>
-          <strong>Shell ופקודות בסיסיות</strong>
+          <span class="workspace-kicker">פרק 01</span>
+          <strong>מבוא והתקנה</strong>
         </div>
         <div class="header-actions">
-          <a class="studio-link" href="studio.html?v=20260823-2" target="_blank" rel="noopener">
+          <a class="studio-link" href="studio.html?v=20260823-4" target="_blank" rel="noopener">
             <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="7" y="3" width="6" height="10" rx="3"/><path d="M4 9a6 6 0 0 0 12 0M10 15v3M7 18h6"/></svg>
             אולפן הקלטה
           </a>
@@ -153,11 +155,11 @@
       </header>
 
       <main class="frame-wrap">
-        <iframe id="course-frame" title="תוכן פרק Shell ופקודות בסיסיות" src="chapters/02-shell-basics.html?v=20260823-2" allowfullscreen></iframe>
+        <iframe id="course-frame" title="תוכן פרק מבוא והתקנה" src="chapters/01-introduction-installation.html?v=20260823-4" allowfullscreen></iframe>
       </main>
     </section>
   </div>
 
-  <script src="assets/app.js?v=20260823-2"></script>
+  <script src="assets/app.js?v=20260823-4"></script>
 </body>
 </html>
